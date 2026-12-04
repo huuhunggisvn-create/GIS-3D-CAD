@@ -1,0 +1,44 @@
+name: Build GIS Android APK
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+      - name: Build original CAD
+        run: |
+          npm ci
+          npm run build
+          test -f dist/index.html
+      - name: Prepare Android wrapper
+        run: |
+          mkdir "$RUNNER_TEMP/gis-android"
+          cd "$RUNNER_TEMP/gis-android"
+          npm init -y
+          npm install --save-exact @capacitor/core@7.4.3 @capacitor/cli@7.4.3 @capacitor/android@7.4.3
+          cp -r "$GITHUB_WORKSPACE/dist" ./www
+          npx cap init "GIS 3D CAD" "vn.gis.cad" --web-dir www
+          npx cap add android
+          npx cap sync android
+      - name: Build debug APK
+        run: |
+          cd "$RUNNER_TEMP/gis-android/android"
+          bash gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/GIS-3D-CAD-V1.0-debug.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GIS-3D-CAD-V1.0-debug
+          path: GIS-3D-CAD-V1.0-debug.apk
+          if-no-files-found: error
