@@ -22,6 +22,7 @@ import { importFiles } from "../utils";
 @command({
     key: "file.import",
     icon: "icon-import",
+    isApplicationCommand: true,
 })
 export class Import implements ICommand {
     async execute(application: IApplication): Promise<void> {
