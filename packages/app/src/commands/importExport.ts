@@ -26,8 +26,11 @@ import { importFiles } from "../utils";
 })
 export class Import implements ICommand {
     async execute(application: IApplication): Promise<void> {
-        const extenstions = application.dataExchange.importFormats().join(",");
-        const files = await readFilesAsync(extenstions, true);
+        const extensions = application.dataExchange.importFormats().join(",");
+        // Android document providers often label STEP/STP as application/octet-stream.
+        // Let the picker show all MIME types; the existing importer validates extensions.
+        const isAndroid = /android/i.test(navigator.userAgent);
+        const files = await readFilesAsync(isAndroid ? "" : extensions, true);
         if (!files.isOk || files.value.length === 0) {
             alert(files.error);
             return;
