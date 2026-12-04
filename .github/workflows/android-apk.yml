@@ -37,10 +37,17 @@ jobs:
           npx cap init "GIS 3D CAD" "vn.gis.cad" --web-dir www
           npx cap add android
           npx cap sync android
+      - uses: gradle/actions/setup-gradle@v4
       - name: Build debug APK
         run: |
           cd "$RUNNER_TEMP/gis-android/android"
-          bash gradlew assembleDebug
+          for attempt in 1 2 3 4; do
+            if bash gradlew assembleDebug --no-daemon --max-workers=2; then
+              break
+            fi
+            if [ "$attempt" = 4 ]; then exit 1; fi
+            sleep "$((attempt * 60))"
+          done
           cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/GIS-3D-CAD-V1.0-debug.apk"
       - uses: actions/upload-artifact@v4
         with:
