@@ -1,6 +1,5 @@
 // LibreDWG (GPL-3.0-or-later), via @mlightcad/libredwg-web.
-import { LibreDwg } from "@mlightcad/libredwg-web";
-import { createModule } from "@mlightcad/libredwg-web/wasm/libredwg-web.js";
+import { LibreDwg, createModule } from "@mlightcad/libredwg-web";
 self.onmessage = async ({data}) => {
     try {
         const {drawing, wasm} = data;

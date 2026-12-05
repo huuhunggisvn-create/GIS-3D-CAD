@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/android-apk.yml"
+      - "scripts/gis-dwg-worker.mjs"
+      - "scripts/prepare-gis-dwg.sh"
+      - "scripts/test-gis-dwg-browser.mjs"
 permissions:
   contents: read
 jobs:
