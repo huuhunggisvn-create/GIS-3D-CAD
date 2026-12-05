@@ -36,6 +36,7 @@ jobs:
           npm install --save-exact @capacitor/core@7.4.3 @capacitor/cli@7.4.3 @capacitor/android@7.4.3
           cp -r "$GITHUB_WORKSPACE/dist" ./www
           npx cap init "GIS 3D CAD" "vn.gis.cad" --web-dir www
+          node -e 'const fs=require("fs");const p="capacitor.config.json";const c=JSON.parse(fs.readFileSync(p,"utf8"));c.android={...c.android,adjustMarginsForEdgeToEdge:"force"};fs.writeFileSync(p,JSON.stringify(c,null,2));'
           npx cap add android
           npx cap sync android
       - uses: gradle/actions/setup-gradle@v4
@@ -49,13 +50,13 @@ jobs:
             if [ "$attempt" = 4 ]; then exit 1; fi
             sleep "$((attempt * 60))"
           done
-          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/GIS-CAD-V1.1-preview.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/GIS-CAD-V1.2-preview.apk"
       - name: Archive matching source revision
-        run: git archive --format=zip --output=GIS-CAD-V1.1-source.zip HEAD
+        run: git archive --format=zip --output=GIS-CAD-V1.2-source.zip HEAD
       - uses: actions/upload-artifact@v4
         with:
-          name: GIS-CAD-V1.1-preview-APK-and-SOURCE
+          name: GIS-CAD-V1.2-preview-APK-and-SOURCE
           path: |
-            GIS-CAD-V1.1-preview.apk
-            GIS-CAD-V1.1-source.zip
+            GIS-CAD-V1.2-preview.apk
+            GIS-CAD-V1.2-source.zip
           if-no-files-found: error
