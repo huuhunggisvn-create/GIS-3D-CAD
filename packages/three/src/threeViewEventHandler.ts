@@ -129,7 +129,7 @@ export class ThreeViewHandler implements IEventHandler {
             x: (first.offsetX + second.offsetX) / 2,
             y: (first.offsetY + second.offsetY) / 2,
         };
-        const distance = this.distance(first.offsetX, second.offsetX, first.offsetY, second.offsetY);
+        const distance = this.distance(first.offsetX, first.offsetY, second.offsetX, second.offsetY);
         return { center, distance };
     }
 
