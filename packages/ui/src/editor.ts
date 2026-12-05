@@ -6,6 +6,7 @@ import {
     Config,
     I18n,
     type IApplication,
+    type I18nKeys,
     type ICommand,
     type IDocument,
     type Material,
@@ -58,19 +59,18 @@ export class Editor extends HTMLElement {
         bar.className = style.mobileTools;
         const add = (label: string, action: () => void) => {
             const b = document.createElement("button");
-            b.type = "button"; b.textContent = label; b.onclick = action; bar.append(b);
+            b.type = "button"; if(label.startsWith("gis.")) I18n.set(b,"textContent",label as I18nKeys); else b.textContent=label; b.onclick = action; bar.append(b);
         };
-        add("☰ Items / Properties", () => {
+        add("gis.itemsProperties", () => {
             this._sidebarEl?.classList.toggle(style.mobileSidebarOpen);
         });
-        add("Fit 3D", () => this.app.activeView?.cameraController.fitContent({ scope: "all" }));
-        add("↔ Distance", () => PubSub.default.pub("executeCommand", "measure.length"));
-        add("∠ Angle", () => PubSub.default.pub("executeCommand", "measure.angle"));
-        add("Measure", () => PubSub.default.pub("executeCommand", "measure.select"));
+        add("gis.fit3d", () => this.app.activeView?.cameraController.fitContent({ scope: "all" }));
+        add("gis.distance", () => PubSub.default.pub("executeCommand", "measure.length"));
+        add("gis.angle", () => PubSub.default.pub("executeCommand", "measure.angle"));
+        add("gis.measure", () => PubSub.default.pub("executeCommand", "measure.select"));
         add("AI", this.toggleChat);
-        const lang=String(I18n.currentLanguage()).toLowerCase();
-        add(lang.startsWith("vi")?"▤ Lớp / Linh kiện":lang.startsWith("ko")?"▤ 부품 / 조립체":"▤ Parts / Assembly",()=>openAssemblyViewer(this.app,this._viewportContainer));
-        add(lang.startsWith("vi")?"☀ / ☾ Ngày / Đêm":lang.startsWith("ko")?"☀ / ☾ 밝게 / 어둡게":"☀ / ☾ Day / Night",()=>{
+        add("gis.assembly",()=>openAssemblyViewer(this.app,this._viewportContainer));
+        add("gis.theme",()=>{
             const current=Config.instance.themeMode;
             const dark=current==="dark"||(current==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches);
             Config.instance.themeMode=dark?"light":"dark";

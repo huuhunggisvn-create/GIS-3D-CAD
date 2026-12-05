@@ -57,7 +57,7 @@ export function openAssemblyViewer(app:IApplication,viewport:HTMLElement){
     const host=document.createElement("div");
     Object.assign(host.style,{position:"absolute",top:"8px",left:"8px",width:"min(340px,85%)",maxHeight:"calc(100% - 16px)",zIndex:"25",display:"flex",flexDirection:"column",gap:"6px",padding:"8px",border:"1px solid var(--border-color)",borderRadius:"8px",background:"var(--background-color)",color:"var(--foreground-color)",boxShadow:"0 3px 14px #0005",touchAction:"pan-y"});
     const header=document.createElement("div");header.style.display="flex";header.style.alignItems="center";header.style.gap="6px";
-    const title=document.createElement("strong");title.style.flex="1";title.textContent=tr("Lớp / Linh kiện","부품 / 조립체","Parts / Assembly")+" ("+entries.length+")";
+    const title=document.createElement("strong");title.style.flex="1";title.textContent=tr("Linh kiện / Cụm lắp ráp","부품 / 조립체","Parts / Assembly")+" ("+entries.length+")";
     const button=(parent:HTMLElement,label:string,fn:()=>void)=>{const b=document.createElement("button");b.type="button";b.textContent=label;Object.assign(b.style,{minHeight:"44px",padding:"5px 8px",borderRadius:"6px",touchAction:"manipulation"});b.onclick=fn;parent.append(b);return b;};
     const actions=document.createElement("div");Object.assign(actions.style,{display:"flex",gap:"4px",flexWrap:"wrap"});
     const search=document.createElement("input");search.placeholder=tr("Tìm linh kiện","부품 검색","Find part");search.style.minHeight="44px";
@@ -123,13 +123,13 @@ export function openAssemblyViewer(app:IApplication,viewport:HTMLElement){
         doc!.visual.update();
     }
     header.append(title);button(header,tr("Đóng","닫기","Close"),close);
-    button(actions,tr("Chỉ mục chọn","선택만","Isolate"),()=>applyVisibility("isolate"));
-    button(actions,tr("Ẩn chọn","선택 숨기기","Hide"),()=>applyVisibility("hide"));
+    button(actions,tr("Cô lập chi tiết","선택만","Isolate"),()=>applyVisibility("isolate"));
+    button(actions,tr("Ẩn mục đã chọn","선택 숨기기","Hide"),()=>applyVisibility("hide"));
     button(actions,tr("Hiện tất cả","모두 표시","Show all"),()=>applyVisibility("all"));
     button(actions,tr("Khôi phục","복원","Reset"),()=>{range.value="0";applyExplode();applyVisibility("reset");});
-    button(actions,tr("Vừa màn","전체 보기","Fit"),()=>view!.cameraController.fitContent({scope:"all"}));
+    button(actions,tr("Vừa khung nhìn","전체 보기","Fit"),()=>view!.cameraController.fitContent({scope:"all"}));
     search.oninput=render;
-    const label=document.createElement("span");label.textContent=tr("Tách cụm","분해 보기","Explode");
+    const label=document.createElement("span");label.textContent=tr("Tách cụm lắp ráp","분해 보기","Explode");
     range.oninput=applyExplode;axis.onchange=applyExplode;controls.append(label,axis,range,percent);
     host.append(header,actions,search,list,controls,caption);viewport.append(host);
     activeClose=close;

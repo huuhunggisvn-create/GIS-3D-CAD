@@ -49,7 +49,7 @@ export class Loading extends HTMLElement {
 
     private initLabel() {
         const text = document.createElement("div");
-        text.innerText = "Loading...";
+        text.innerText = document.documentElement.lang.startsWith("vi") ? "Đang tải…" : "Loading...";
         text.style.cssText = `
         color: var(--foreground-color);
         font-size: 16px;

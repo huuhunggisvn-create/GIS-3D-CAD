@@ -114,8 +114,8 @@ export class Home extends HTMLElement {
                 button({
                     className: `${style.button} ${style.viewerButton}`,
                     onclick: () => openAdvancedCadViewer(),
-                }, svg({ icon: "icon-folder" }), span({ textContent: "2D Viewer · DWG / DXF" })),
-                button({className:`${style.button} ${style.viewerButton}`,onclick:()=>void this.showCadHistory()},svg({icon:"icon-folder"}),span({textContent:this.historyText().title})),
+                }, svg({ icon: "icon-folder" }), span({ textContent: new Localize("gis.viewer2d" as I18nKeys) })),
+                button({className:`${style.button} ${style.viewerButton}`,onclick:()=>void this.showCadHistory()},svg({icon:"icon-folder"}),span({textContent:new Localize("gis.history" as I18nKeys)})),
                 this.currentDocument(),
             ),
 
@@ -131,7 +131,7 @@ export class Home extends HTMLElement {
             div(
                 { className: style.logoText },
                 span({ className: style.wordmark, textContent: "GIS CAD" }),
-                span({ className: style.version, textContent: "V1.7 Preview" }),
+                span({ className: style.version, textContent: "V1.8" }),
             ),
         );
     }
@@ -154,7 +154,7 @@ export class Home extends HTMLElement {
 
     private historyText(){
         const lang=String(I18n.currentLanguage()).toLowerCase();
-        return lang.startsWith("vi")?{title:"Lịch sử file đã mở",close:"Đóng",remove:"Xóa",empty:"Chưa có file",partial:"Thiếu chi tiết",limit:"Lưu offline tối đa 20 file / 100 MB",confirm:"Xóa bản sao khỏi lịch sử?"}:lang.startsWith("ko")?{title:"최근 열린 파일",close:"닫기",remove:"삭제",empty:"파일 없음",partial:"일부 도면",limit:"오프라인 최대 20개 / 100 MB",confirm:"기록에서 사본을 삭제할까요?"}:{title:"Recently opened files",close:"Close",remove:"Remove",empty:"No recent files",partial:"Partial",limit:"Offline: up to 20 files / 100 MB",confirm:"Remove the cached copy?"};
+        return lang.startsWith("vi")?{title:"Lịch sử bản vẽ đã mở",close:"Đóng",remove:"Xóa",empty:"Chưa có bản vẽ",partial:"Thiếu chi tiết",limit:"Lưu ngoại tuyến tối đa 20 tệp / 100 MB",confirm:"Xóa bản sao khỏi lịch sử?"}:lang.startsWith("ko")?{title:"최근 열린 파일",close:"닫기",remove:"삭제",empty:"파일 없음",partial:"일부 도면",limit:"오프라인 최대 20개 / 100 MB",confirm:"기록에서 사본을 삭제할까요?"}:{title:"Recently opened files",close:"Close",remove:"Remove",empty:"No recent files",partial:"Partial",limit:"Offline: up to 20 files / 100 MB",confirm:"Remove the cached copy?"};
     }
 
     private async showCadHistory(){

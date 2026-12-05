@@ -39,6 +39,7 @@ export class I18n {
     }
 
     static defaultLanguage(): string {
+        if (languages.has("vi")) return "vi";
         const defaultLanguage = navigator.language.toLowerCase();
         const language = languages.keys().find((key) => key.toLowerCase() === defaultLanguage);
         if (language) {
@@ -121,8 +122,10 @@ export class I18n {
     }
 
     static changeLanguage(newLanguage: string) {
+        if (!languages.has(newLanguage)) return;
+        if (typeof document !== "undefined") document.documentElement.lang = newLanguage;
         if (newLanguage === _currentLanguage) return;
-        const oldLanguage = _currentLanguage;
+        const oldLanguage = I18n.currentLanguage();
         _currentLanguage = newLanguage;
 
         document.querySelectorAll(`[data-${I18nId}]`).forEach((e) => {
