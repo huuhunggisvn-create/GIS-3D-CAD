@@ -152,7 +152,7 @@ describe("RibbonUI", () => {
         expect(ui.querySelector(".r-title-bar")).not.toBeNull();
 
         const appName = mustQuery(ui, "#appName");
-        expect(appName.textContent).toContain("Chili3D - v");
+        expect(appName.textContent).toContain("GIS CAD V1.6 Preview");
     });
 
     test("should render github link", () => {
