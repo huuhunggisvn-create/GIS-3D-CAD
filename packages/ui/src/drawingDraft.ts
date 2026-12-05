@@ -88,7 +88,7 @@ export function openDrawingDraft(doc:IDocument|undefined){
  let file:File|undefined;
  const close=btn(tr("Đóng","Close"),()=>dialog.close());
  const generate=btn(tr("Tạo bản vẽ nháp","Generate draft"),()=>{
- generate.disabled=true;close.disabled=true;save.disabled=preview.disabled=true;file=undefined;note.textContent=tr("Đang chiếu hình học…","Generating geometry…");
+ generate.disabled=true;close.disabled=true;save.disabled=saveAs.disabled=preview.disabled=true;file=undefined;note.textContent=tr("Đang chiếu hình học…","Generating geometry…");
  requestAnimationFrame(()=>setTimeout(()=>{
  let comp:IShape|undefined;const copies:IShape[]=[];
  try{
@@ -98,14 +98,16 @@ export function openDrawingDraft(doc:IDocument|undefined){
  if(section.checked&&views.length<5)throw Error("Section empty");
  const dxf=createDraftDxf(views,{name:name.value,code:code.value,rev:rev.value,material:material.value,tolerance:tol.value,roughness:rough.value,units:units.value as DraftInfo["units"]},comp.boundingBox());
  file=new File([dxf],(name.value||"GIS").replace(/[\\/:*?"<>|]/g,"_")+"-DRAFT.dxf",{type:"application/dxf"});
- note.textContent=tr("Đã tạo bản nháp DXF. Mở xem trước để kiểm tra và xuất PDF; không dùng gia công.","DXF draft ready. Preview to verify and export PDF; not for manufacturing.");save.disabled=preview.disabled=false;
+ note.textContent=tr("Đã tạo bản nháp DXF. Mở xem trước để kiểm tra và xuất PDF; không dùng gia công.","DXF draft ready. Preview to verify and export PDF; not for manufacturing.");save.disabled=saveAs.disabled=preview.disabled=false;
  }catch(e){console.error(e);note.textContent=tr("Không tạo được bản nháp. Kiểm tra khối được chọn hoặc bỏ mặt cắt.","Draft generation failed. Check the selected shapes or omit the section.");}
  finally{comp?.dispose();for(const s of copies)s.dispose();generate.disabled=close.disabled=false;}
  },0));
  });
- const save=btn(tr("Lưu DXF","Save DXF"),()=>{if(file)void saveCadFile(file).then(r=>{if(r.saved)note.textContent=tr("Đã lưu: ","Saved: ")+r.name;}).catch(e=>{console.error(e);note.textContent=tr("Không lưu được DXF.","Could not save DXF.");});});
+ const saveFile=(chooseLocation:boolean)=>{if(file)void saveCadFile(file,chooseLocation).then(r=>{if(r.saved)note.textContent=tr("Đã lưu và kiểm tra: ","Saved and verified: ")+r.path+" ("+r.bytes+" byte)";}).catch(e=>{console.error(e);note.textContent=tr("Không lưu được DXF.","Could not save DXF.");});};
+ const save=btn(tr("Lưu Downloads","Save Downloads"),()=>saveFile(false));
+ const saveAs=btn(tr("Chọn nơi lưu","Save as"),()=>saveFile(true));
  const preview=btn(tr("Xem 2D / Xuất PDF","Preview 2D / PDF"),()=>{if(file){dialog.close();openAdvancedCadViewer(file);}});
- save.disabled=preview.disabled=true;
+ save.disabled=saveAs.disabled=preview.disabled=true;
  dialog.addEventListener("cancel",e=>{if(generate.disabled)e.preventDefault();});
  dialog.addEventListener("close",()=>dialog.remove(),{once:true});document.body.append(dialog);dialog.showModal();
 }

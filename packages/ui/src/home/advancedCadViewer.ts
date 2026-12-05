@@ -14,11 +14,11 @@ export function openAdvancedCadViewer(initialFile?:File){
     const close=()=>{window.removeEventListener("message",receive);frame.remove();};
     function receive(e:MessageEvent){
         if(e.source!==frame.contentWindow||e.origin!==window.location.origin||!e.data||e.data.channel!=="gis-2d")return;
-        const {action,file,theme}=e.data;
+        const {action,file,theme,chooseLocation}=e.data;
         if(action==="ready"&&last)frame.contentWindow?.postMessage({channel:"gis-2d",action:"load",file:last},window.location.origin);
         if(action==="close")close();
         if(action==="glossary")openCadGlossary();
-        if(action==="save-file"&&file instanceof File&&/\.pdf$/i.test(file.name)&&file.size<=100*1024*1024)void saveCadFile(file).then(r=>{if(r.saved)alert((String(I18n.currentLanguage()).startsWith("vi")?"Đã lưu: ":"Saved: ")+r.name);}).catch(e=>{console.error(e);alert(String(I18n.currentLanguage()).startsWith("vi")?"Không lưu được PDF.":"Could not save PDF.");});
+        if(action==="save-file"&&file instanceof File&&/\.pdf$/i.test(file.name)&&file.size<=100*1024*1024)void saveCadFile(file,chooseLocation===true).then(r=>{if(r.saved)alert((String(I18n.currentLanguage()).startsWith("vi")?"Đã lưu và kiểm tra: ":"Saved and verified: ")+r.path+"\n"+r.bytes+" byte");}).catch(e=>{console.error(e);alert(String(I18n.currentLanguage()).startsWith("vi")?"Không lưu được PDF.":"Could not save PDF.");});
         if(action==="theme"&&(theme==="light"||theme==="dark"))Config.instance.themeMode=theme;
         if(action==="selected"&&file instanceof File)last=file;
         if(action==="opened"&&file instanceof File){last=file;void rememberCadFile(file,"2D","partial").catch(err=>console.warn("CAD history:",err));}
