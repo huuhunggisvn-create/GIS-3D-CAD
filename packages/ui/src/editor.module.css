@@ -154,3 +154,15 @@
         display: none;
     }
 }
+
+.mobileTools { display: none; }
+@media (pointer: coarse) and (max-width: 1100px) {
+    .mobileTools { display: flex; flex: 0 0 auto; gap: 6px; padding: 3px 6px; overflow-x: auto; }
+    .mobileTools button { min-height: 44px; padding: 5px 12px; border-radius: 6px; white-space: nowrap; }
+    .content { position: relative; flex-direction: row; min-height: 0; }
+    .content .viewportContainer { width: 100%; min-width: 0; }
+    .content .sidebar { display: none; }
+    .content .sidebar.mobileSidebarOpen { display: flex; position: absolute; inset: 0 auto 0 0; z-index: 19; width: min(75%, 360px) !important; min-width: 0; box-shadow: var(--panel-shadow); }
+    .content .rightPanel { position: absolute; inset: 0 0 0 auto; width: min(90%, 380px) !important; max-width: 90%; min-width: 0; z-index: 20; }
+    .chatResizer, .sidebarResizer { display: none; }
+}
