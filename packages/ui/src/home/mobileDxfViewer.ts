@@ -129,7 +129,8 @@ export function openMobileDxfViewer(){
     const active=()=>data?.entities.filter(e=>visible.has(e.layer))??[];
     const screen=(p:Point)=>({x:p.x*scale+ox,y:-p.y*scale+oy});
     const world=(p:Point)=>({x:(p.x-ox)/scale,y:(oy-p.y)/scale});
-    const sourceMm=()=>({1:25.4,2:304.8,4:1,5:10,6:1000}[data?.units??0]??0);
+    const unitFactors: Record<number,number> = {1:25.4,2:304.8,4:1,5:10,6:1000};
+    const sourceMm=()=>unitFactors[data?.units??0]??0;
     const format=(n:number)=>{
         const factor=sourceMm();
         const target=unit.value;
