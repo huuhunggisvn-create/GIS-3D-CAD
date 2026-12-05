@@ -64,6 +64,8 @@ jobs:
           cp "$GITHUB_WORKSPACE/scripts/gis-android/"*.java android/app/src/main/java/vn/gis/cad/
           mkdir -p android/app/src/androidTest/java/vn/gis/cad
           cp "$GITHUB_WORKSPACE/scripts/gis-android-tests/"*.java android/app/src/androidTest/java/vn/gis/cad/
+          # Keep the template package-name test, but assert the actual GIS application ID.
+          find android/app/src/androidTest -name ExampleInstrumentedTest.java -exec sed -i 's/"com.getcapacitor.app"/"vn.gis.cad"/g' {} +
           python3 -m pip install --user Pillow
           python3 "$GITHUB_WORKSPACE/scripts/gis-android-icons.py" "$GITHUB_WORKSPACE/public/gis-cad-logo.png" android/app/src/main/res
       - uses: gradle/actions/setup-gradle@v4
