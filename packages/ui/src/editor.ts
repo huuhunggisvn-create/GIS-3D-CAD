@@ -60,7 +60,10 @@ export class Editor extends HTMLElement {
         add("☰ Items / Properties", () => {
             this._sidebarEl?.classList.toggle(style.mobileSidebarOpen);
         });
-        add("Fit 3D", () => this.app.activeView?.cameraController.fitContent());
+        add("Fit 3D", () => this.app.activeView?.cameraController.fitContent({ scope: "all" }));
+        add("↔ Distance", () => PubSub.default.pub("executeCommand", "measure.length"));
+        add("∠ Angle", () => PubSub.default.pub("executeCommand", "measure.angle"));
+        add("Measure", () => PubSub.default.pub("executeCommand", "measure.select"));
         add("AI", this.toggleChat);
         return bar;
     }
