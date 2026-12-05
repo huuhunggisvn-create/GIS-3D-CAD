@@ -34,7 +34,7 @@ jobs:
           npm ci
           bash scripts/prepare-gis-dwg.sh
           bash scripts/prepare-gis-advanced-2d.sh
-          npx rstest run packages/ui/test/mobileDxfViewer.test.ts packages/three/test/cameraController.test.ts
+          npx rstest run packages/ui/test/mobileDxfViewer.test.ts packages/three/test/cameraController.test.ts packages/ui/test/assemblyViewer.test.ts packages/ui/test/ribbon.test.ts
           npm run build
           # The upstream Rspack copy rules exclude nested index.html files.
           # Restore only the separately built GIS viewer, then refresh offline manifest.
@@ -71,13 +71,13 @@ jobs:
           unzip -p app/build/outputs/apk/debug/app-debug.apk assets/public/dwg-engine/libredwg-web.wasm | cmp - "$GITHUB_WORKSPACE/public/dwg-engine/libredwg-web.wasm"
           unzip -p app/build/outputs/apk/debug/app-debug.apk assets/public/gis-2d/index.html | cmp - "$GITHUB_WORKSPACE/public/gis-2d/index.html"
           unzip -p app/build/outputs/apk/debug/app-debug.apk assets/public/gis-2d/assets/libredwg-web.wasm | cmp - "$GITHUB_WORKSPACE/public/gis-2d/assets/libredwg-web.wasm"
-          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/GIS-CAD-V1.6-preview.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/GIS-CAD-V1.7-preview.apk"
       - name: Archive matching source revision
-        run: git archive --format=zip --output=GIS-CAD-V1.6-source.zip HEAD
+        run: git archive --format=zip --output=GIS-CAD-V1.7-source.zip HEAD
       - uses: actions/upload-artifact@v4
         with:
-          name: GIS-CAD-V1.6-preview-APK-and-SOURCE
+          name: GIS-CAD-V1.7-preview-APK-and-SOURCE
           path: |
-            GIS-CAD-V1.6-preview.apk
-            GIS-CAD-V1.6-source.zip
+            GIS-CAD-V1.7-preview.apk
+            GIS-CAD-V1.7-source.zip
           if-no-files-found: error

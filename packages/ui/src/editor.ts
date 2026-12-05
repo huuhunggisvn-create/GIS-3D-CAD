@@ -15,6 +15,7 @@ import {
 import { div } from "@chili3d/element";
 import style from "./editor.module.css";
 import { FloatPanel } from "./floatPanel";
+import { openAssemblyViewer } from "./assemblyViewer";
 import { ProjectView } from "./project";
 import { PropertyView } from "./property";
 import { MaterialDataContent, MaterialEditor } from "./property/material";
@@ -68,6 +69,7 @@ export class Editor extends HTMLElement {
         add("Measure", () => PubSub.default.pub("executeCommand", "measure.select"));
         add("AI", this.toggleChat);
         const lang=String(I18n.currentLanguage()).toLowerCase();
+        add(lang.startsWith("vi")?"▤ Lớp / Linh kiện":lang.startsWith("ko")?"▤ 부품 / 조립체":"▤ Parts / Assembly",()=>openAssemblyViewer(this.app,this._viewportContainer));
         add(lang.startsWith("vi")?"☀ / ☾ Ngày / Đêm":lang.startsWith("ko")?"☀ / ☾ 밝게 / 어둡게":"☀ / ☾ Day / Night",()=>{
             const current=Config.instance.themeMode;
             const dark=current==="dark"||(current==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches);

@@ -95,7 +95,7 @@ export class RibbonUI extends HTMLElement {
             div(
                 { className: style.appIcon, onclick: () => PubSub.default.pub("displayHome", true) },
                 img({ className: style.icon, src: "gis-cad-logo.png", alt: "GIS CAD" }),
-                span({ id: "appName", textContent: "GIS CAD V1.6 Preview" }),
+                span({ id: "appName", textContent: "GIS CAD V1.7 Preview" }),
             ),
             div(
                 { className: style.ribbonTitlePanel },
