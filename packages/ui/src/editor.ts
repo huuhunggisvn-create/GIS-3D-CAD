@@ -47,7 +47,22 @@ export class Editor extends HTMLElement {
         viewport.classList.add(style.viewport);
         this._viewportContainer = div({ className: style.viewportContainer }, viewport);
         this.render();
-        this.showChat();
+        if (!window.matchMedia("(pointer: coarse) and (max-width: 1100px)").matches) this.showChat();
+    }
+
+    private mobileTools() {
+        const bar = document.createElement("div");
+        bar.className = style.mobileTools;
+        const add = (label: string, action: () => void) => {
+            const b = document.createElement("button");
+            b.type = "button"; b.textContent = label; b.onclick = action; bar.append(b);
+        };
+        add("☰ Items / Properties", () => {
+            this._sidebarEl?.classList.toggle(style.mobileSidebarOpen);
+        });
+        add("Fit 3D", () => this.app.activeView?.cameraController.fitContent());
+        add("AI", this.toggleChat);
+        return bar;
     }
 
     private render() {
@@ -75,6 +90,7 @@ export class Editor extends HTMLElement {
             div(
                 { className: style.root },
                 new RibbonUI(this.app, this.ribbonContent),
+                this.mobileTools(),
                 this._contentEl,
                 new Statusbar(style.statusbar),
             ),
