@@ -16,6 +16,7 @@ import {
 import { div } from "@chili3d/element";
 import style from "./editor.module.css";
 import { FloatPanel } from "./floatPanel";
+import { openDrawingDraft } from "./drawingDraft";
 import { openCadGlossary } from "./cadGlossary";
 import { openAssemblyViewer } from "./assemblyViewer";
 import { ProjectView } from "./project";
@@ -71,6 +72,7 @@ export class Editor extends HTMLElement {
         add("gis.measure", () => PubSub.default.pub("executeCommand", "measure.select"));
         add("AI", this.toggleChat);
         add("gis.glossary",openCadGlossary);
+        add("gis.drawingDraft",()=>{if(!this.app.executingCommand)openDrawingDraft(this.app.activeView?.document);});
         add("gis.assembly",()=>openAssemblyViewer(this.app,this._viewportContainer));
         add("gis.theme",()=>{
             const current=Config.instance.themeMode;

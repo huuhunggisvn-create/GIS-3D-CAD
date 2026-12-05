@@ -34,7 +34,7 @@ jobs:
           npm ci
           bash scripts/prepare-gis-dwg.sh
           bash scripts/prepare-gis-advanced-2d.sh
-          npx rstest run packages/ui/test/mobileDxfViewer.test.ts packages/three/test/cameraController.test.ts packages/ui/test/assemblyViewer.test.ts packages/ui/test/ribbon.test.ts packages/ui/test/gisVietnamese.test.ts packages/ui/test/cadGlossary.test.ts
+          npx rstest run packages/ui/test/mobileDxfViewer.test.ts packages/three/test/cameraController.test.ts packages/ui/test/assemblyViewer.test.ts packages/ui/test/ribbon.test.ts packages/ui/test/gisVietnamese.test.ts packages/ui/test/cadGlossary.test.ts packages/ui/test/drawingDraft.test.ts
           npm run build
           # The upstream Rspack copy rules exclude nested index.html files.
           # Restore only the separately built GIS viewer, then refresh offline manifest.
