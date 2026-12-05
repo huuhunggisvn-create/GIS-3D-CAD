@@ -3,6 +3,8 @@
 
 import { ChatPanel } from "@chili3d/ai";
 import {
+    Config,
+    I18n,
     type IApplication,
     type ICommand,
     type IDocument,
@@ -65,6 +67,12 @@ export class Editor extends HTMLElement {
         add("∠ Angle", () => PubSub.default.pub("executeCommand", "measure.angle"));
         add("Measure", () => PubSub.default.pub("executeCommand", "measure.select"));
         add("AI", this.toggleChat);
+        const lang=String(I18n.currentLanguage()).toLowerCase();
+        add(lang.startsWith("vi")?"☀ / ☾ Ngày / Đêm":lang.startsWith("ko")?"☀ / ☾ 밝게 / 어둡게":"☀ / ☾ Day / Night",()=>{
+            const current=Config.instance.themeMode;
+            const dark=current==="dark"||(current==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches);
+            Config.instance.themeMode=dark?"light":"dark";
+        });
         return bar;
     }
 

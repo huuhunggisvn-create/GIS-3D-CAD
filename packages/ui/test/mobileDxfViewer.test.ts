@@ -1,5 +1,5 @@
 import { describe, expect, test } from "@rstest/core";
-import { parseMobileDxf } from "../src/home/mobileDxfViewer";
+import { cleanCadText, decodeCadBytes, parseMobileDxf } from "../src/home/mobileDxfViewer";
 
 const dxf = (...entities: (string | number)[]) =>
     [0,"SECTION",2,"HEADER",9,"$INSUNITS",70,4,0,"ENDSEC",0,"SECTION",2,"ENTITIES",...entities,0,"ENDSEC",0,"EOF"].join("\n");
@@ -42,4 +42,17 @@ test("expands inserted geometry and cached dimension block; dimension geometry i
     expect(parsed.entities[2]).toMatchObject({kind:"text",text:"Note"});
     expect(parsed.skipped.has("INSERT")).toBe(false);
     expect(parsed.skipped.has("DIMENSION")).toBe(false);
+});
+
+test("CAD Unicode escapes, Korean and Vietnamese font formatting",()=>{
+    expect(cleanCadText("{\\fArial;\\U+D55C\\U+AE00}\\P Kích thước %%p0.1 %%c5")).toBe("한글\n Kích thước ±0.1 Ø5");
+    expect(decodeCadBytes(new TextEncoder().encode("검사 – Kích thước"))).toBe("검사 – Kích thước");
+    const header=new TextEncoder().encode("9\n$DWGCODEPAGE\n3\nANSI_949\n");
+    expect(decodeCadBytes(new Uint8Array([...header,0xc7,0xd1,0xb1,0xdb]))).toContain("한글");
+});
+test("ellipse and rational spline are drawn but not measurement candidates",()=>{
+    const parsed=parseMobileDxf(dxf(0,"ELLIPSE",10,0,20,0,11,10,21,0,40,0.5,41,0,42,Math.PI*2,
+    0,"SPLINE",71,1,40,0,40,0,40,1,40,1,10,0,20,0,10,10,20,5));
+    expect(parsed.entities[0]).toMatchObject({kind:"path",annotation:true});
+    expect(parsed.entities[1]).toMatchObject({kind:"path",annotation:true});
 });

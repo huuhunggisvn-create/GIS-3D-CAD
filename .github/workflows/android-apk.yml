@@ -62,13 +62,13 @@ jobs:
             sleep "$((attempt * 60))"
           done
           unzip -p app/build/outputs/apk/debug/app-debug.apk assets/public/dwg-engine/libredwg-web.wasm | cmp - "$GITHUB_WORKSPACE/public/dwg-engine/libredwg-web.wasm"
-          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/GIS-CAD-V1.4-preview.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/GIS-CAD-V1.5-preview.apk"
       - name: Archive matching source revision
-        run: git archive --format=zip --output=GIS-CAD-V1.4-source.zip HEAD
+        run: git archive --format=zip --output=GIS-CAD-V1.5-source.zip HEAD
       - uses: actions/upload-artifact@v4
         with:
-          name: GIS-CAD-V1.4-preview-APK-and-SOURCE
+          name: GIS-CAD-V1.5-preview-APK-and-SOURCE
           path: |
-            GIS-CAD-V1.4-preview.apk
-            GIS-CAD-V1.4-source.zip
+            GIS-CAD-V1.5-preview.apk
+            GIS-CAD-V1.5-source.zip
           if-no-files-found: error

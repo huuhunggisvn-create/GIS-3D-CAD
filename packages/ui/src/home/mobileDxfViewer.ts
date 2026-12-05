@@ -1,11 +1,12 @@
 // GIS mobile read-only DXF viewer. AGPL-3.0.
-import { I18n, rememberCadFile } from "@chili3d/core";
+import { Config, I18n, rememberCadFile } from "@chili3d/core";
 
 type Point = { x: number; y: number };
 type Line = { kind: "line"; a: Point; b: Point; layer: string };
 type Arc = { kind: "arc"; c: Point; r: number; start: number; sweep: number; layer: string };
 type Note = { kind: "text"; p: Point; text: string; height: number; rotation: number; layer: string };
-type Entity = (Line | Arc | Note) & { annotation?: boolean };
+type Path = {kind:"path"; points:Point[]; layer:string};
+type Entity = (Line | Arc | Note | Path) & { annotation?: boolean };
 type Pair = [number, string];
 const TAU = Math.PI * 2;
 const norm = (a: number) => ((a % TAU) + TAU) % TAU;
@@ -15,6 +16,61 @@ const get = (p: Pair[], code: number) => p.find(v=>v[0]===code)?.[1];
 const num = (p: Pair[], code: number, fallback=NaN) => {const v=get(p,code);return v===undefined?fallback:Number(v);};
 const pt = (p:Pair[], code=10):Point => ({x:num(p,code),y:num(p,code+10)});
 const valid = (p:Point) => Number.isFinite(p.x)&&Number.isFinite(p.y);
+export function decodeCadBytes(bytes:Uint8Array):string{
+    try{return new TextDecoder("utf-8",{fatal:true}).decode(bytes);}catch{}
+    const probe=new TextDecoder("windows-1252").decode(bytes.subarray(0,65536));
+    const page=/\$DWGCODEPAGE\s*\r?\n\s*3\s*\r?\n\s*([^\r\n]+)/i.exec(probe)?.[1].trim().toUpperCase()??"";
+    const enc:Record<string,string>={ANSI_949:"euc-kr",ANSI_932:"shift_jis",ANSI_936:"gbk",ANSI_950:"big5",ANSI_1258:"windows-1258",ANSI_1251:"windows-1251",ANSI_1252:"windows-1252",DOS949:"euc-kr"};
+    return new TextDecoder(enc[page]??"utf-8").decode(bytes);
+}
+export function cleanCadText(raw:string):string{
+    return raw.replace(/\\U\+([0-9A-Fa-f]{4})/g,(_,hex:string)=>String.fromCharCode(parseInt(hex,16)))
+        .replace(/%%[dD]/g,"°").replace(/%%[pP]/g,"±").replace(/%%[cC]/g,"Ø")
+        .replace(/\\P/g,"\n").replace(/\\~/g," ")
+        .replace(/\\S([^;]*);/g,(_,s:string)=>s.replace(/[#^]/g,"/"))
+        .replace(/\\[fFhHwWtTqQaAcCpP][^;]*;/g,"").replace(/\\[LlOoKk]/g,"")
+        .replace(/(?<!\\)[{}]/g,"").replace(/\\([{}\\])/g,"$1").normalize("NFC");
+}
+function repeatedPoints(p:Pair[], code:number):Point[]{
+    const out:Point[]=[];
+    for(const [k,v] of p){if(k===code)out.push({x:Number(v),y:NaN});else if(k===code+10&&out.length)out[out.length-1].y=Number(v);}
+    return out;
+}
+// Sample rational B-splines for viewing only, not for exact measurement.
+function splinePoints(p:Pair[]):Point[]{
+    const cps=repeatedPoints(p,10),knots=p.filter(([k])=>k===40).map(([,v])=>Number(v));
+    const weights=p.filter(([k])=>k===41).map(([,v])=>Number(v));
+    const degree=num(p,71),n=cps.length-1;
+    if(!Number.isInteger(degree)||degree<1||degree>12||n<degree||n>4096||knots.length!==n+degree+2||cps.some(q=>!valid(q))||knots.some((v,i)=>!Number.isFinite(v)||(i>0&&v<knots[i-1]))||(weights.length!==0&&weights.length!==cps.length)||weights.some(v=>!Number.isFinite(v)||v<=0))return [];
+    const out:Point[]=[];
+    for(let span=degree;span<=n;span++){
+        if(knots[span+1]<=knots[span])continue;
+        for(let j=0;j<=16;j++){
+            const t=knots[span]+(knots[span+1]-knots[span])*j/16;
+            const d=Array.from({length:degree+1},(_,i)=>{const k=span-degree+i,w=weights[k]??1;return [cps[k].x*w,cps[k].y*w,w];});
+            for(let r=1;r<=degree;r++)for(let i=degree;i>=r;i--){
+                const k=span-degree+i,den=knots[k+degree-r+1]-knots[k],a=den?(t-knots[k])/den:0;
+                d[i]=d[i-1].map((v,m)=>v*(1-a)+d[i][m]*a);
+            }
+            const q=d[degree],point={x:q[0]/q[2],y:q[1]/q[2]};
+            if(!valid(point))return [];
+            out.push(point);
+        }
+    }
+    return out;
+}
+function ellipsePoints(p:Pair[]):Point[]{
+    const c=pt(p),a=pt(p,11),az=num(p,31,0),ratio=num(p,40);
+    const nx=num(p,210,0),ny=num(p,220,0),nz=num(p,230,1),len=Math.hypot(nx,ny,nz);
+    const major=Math.hypot(a.x,a.y,az),start=num(p,41,0),end=num(p,42,TAU);
+    if(!valid(c)||!valid(a)||!Number.isFinite(major)||major<=0||!(ratio>0&&ratio<=1)||!Number.isFinite(len)||len===0||!Number.isFinite(start)||!Number.isFinite(end))return [];
+    const b={x:(ny*az-nz*a.y)*ratio/len,y:(nz*a.x-nx*az)*ratio/len};
+    const sweep=Math.abs(end-start)>=TAU-1e-9?TAU:norm(end-start);
+    if(!sweep)return [];
+    const steps=Math.max(16,Math.ceil(128*sweep/TAU));
+    return Array.from({length:steps+1},(_,i)=>{const t=start+sweep*i/steps;return {x:c.x+a.x*Math.cos(t)+b.x*Math.sin(t),y:c.y+a.y*Math.cos(t)+b.y*Math.sin(t)};});
+}
+
 const arcContains = (e:Arc,a:number) => Math.abs(e.sweep)>=TAU-1e-9 || (e.sweep>=0?norm(a-e.start):norm(e.start-a))<=Math.abs(e.sweep)+1e-9;
 
 export function parseMobileDxf(source:string) {
@@ -66,7 +122,7 @@ export function parseMobileDxf(source:string) {
         const rawLayer=get(p,8)??"0", layer=rawLayer==="0"?inheritedLayer:rawLayer;
         if(++work>250000||depth>24){skip("block expansion limit");return;}
         if(depth===0&&(num(p,67,0)===1||((get(p,410)??"Model").toLowerCase()!=="model"))){skip("paper space");return;}
-        if(num(p,210,0)!==0||num(p,220,0)!==0||num(p,230,1)!==1){skip(type+" (OCS)");return;}
+        if(!["LINE","POINT","SPLINE","ELLIPSE","LEADER"].includes(type)&&(num(p,210,0)!==0||num(p,220,0)!==0||num(p,230,1)!==1)){skip(type+" (OCS)");return;}
         if(type==="INSERT"||type==="DIMENSION"){
             const definition=blocks.get((get(p,2)??"").toUpperCase());
             if(!definition){skip(type);return;}
@@ -92,6 +148,8 @@ export function parseMobileDxf(source:string) {
                         if(Math.abs(Math.abs(sx)-Math.abs(sy))>1e-9*Math.max(Math.abs(sx),Math.abs(sy))){skip("nonuniform scaled arc");continue;}
                         const a=transform(at(e.c,e.r,e.start));e.c=transform(e.c);e.r*=Math.abs(sx);
                         e.start=Math.atan2(a.y-e.c.y,a.x-e.c.x);e.sweep*=Math.sign(sx*sy);
+                    }else if(e.kind==="path"){
+                        e.points=e.points.map(transform);
                     }else{
                         e.p=transform(e.p);e.height*=Math.abs(sy);e.rotation=rot+Math.atan2(sy*Math.sin(e.rotation),sx*Math.cos(e.rotation));
                         if(sx*sy<0||Math.abs(Math.abs(sx)-Math.abs(sy))>1e-9)skip("transformed text layout");
@@ -104,8 +162,32 @@ export function parseMobileDxf(source:string) {
         }
         const first=entities.length;
         if(type==="LINE"){
-            if(num(p,30,0)!==num(p,31,0)){skip("3D LINE");return;}
-            addLine(pt(p),pt(p,11),layer);
+            const projected=num(p,30,0)!==num(p,31,0);
+            const a=pt(p),b=pt(p,11);
+            if(projected){if(valid(a)&&valid(b)&&distance(a,b)>0)entities.push({kind:"path",points:[a,b],layer,annotation:true});skip("3D line projected (view only)");}
+            else addLine(a,b,layer);
+        }else if(type==="POINT"){
+            const a=pt(p);if(valid(a))entities.push({kind:"path",points:[a],layer,annotation:true});else skip(type);
+        }else if(type==="SPLINE"||type==="ELLIPSE"){
+            const curve=type==="SPLINE"?splinePoints(p):ellipsePoints(p);
+            if(curve.length>1){entities.push({kind:"path",points:curve,layer,annotation:true});skip(type+" sampled (view only)");}else skip(type);
+        }else if(type==="LEADER"){
+            const vertices=repeatedPoints(p,10);
+            if(vertices.length>1&&vertices.every(valid))entities.push({kind:"path",points:vertices,layer,annotation:true});else skip(type);
+        }else if(type==="HATCH"){
+            // Draw supported straight polyline boundary loops, retaining the partial warning.
+            let pos=p.findIndex(([k])=>k===91)+1;
+            if(pos>0)for(let loop=0;loop<num(p,91,0)&&pos<p.length;loop++){
+                if(p[pos]?.[0]!==92)break;
+                const flags=Number(p[pos++][1]);
+                if(!(flags&2))break;
+                const from=pos;while(pos<p.length&&p[pos][0]!==97&&p[pos][0]!==92)pos++;
+                const edge=p.slice(from,pos),verts=repeatedPoints(edge,10);
+                if(verts.length>2&&verts.every(valid)&&!edge.some(([k,v])=>k===42&&Number(v)!==0))
+                    entities.push({kind:"path",points:num(edge,73,0)?[...verts,verts[0]]:verts,layer,annotation:true});
+                if(p[pos]?.[0]===97){const refs=Number(p[pos++][1]);for(let i=0;i<refs&&p[pos]?.[0]===330;i++)pos++;}
+            }
+            skip("HATCH partial");
         }else if(type==="CIRCLE"||type==="ARC"){
             const c=pt(p),r=num(p,40),start=type==="CIRCLE"?0:num(p,50)*Math.PI/180;
             const sweep=type==="CIRCLE"?TAU:norm(num(p,51)*Math.PI/180-start);
@@ -126,12 +208,13 @@ export function parseMobileDxf(source:string) {
             const align=num(p,72,0),vertical=num(p,73,0);
             const p0=!multi&&(align||vertical)&&valid(pt(p,11))?pt(p,11):pt(p),height=num(p,40);
             const raw=p.filter(([k])=>k===1||k===3).map(([,v])=>v).join("");
-            const text=raw.replace(/%%[dD]/g,"°").replace(/%%[pP]/g,"±").replace(/%%[cC]/g,"Ø").replace(/\\P/g,"\n");
+            const text=cleanCadText(raw);
             if(valid(p0)&&height>0){
                 const direction=pt(p,11);
                 const rotation=multi&&valid(direction)&&Math.hypot(direction.x,direction.y)>0?Math.atan2(direction.y,direction.x):num(p,50,0)*Math.PI/180;
                 entities.push({kind:"text",p:p0,text,height,rotation,layer});
                 if(multi||align||vertical||/\\|[{}]/.test(text))skip(type+" layout approximation");
+                if(text.includes("\uFFFD"))skip("text encoding unresolved");
             }else skip(type);
         }else if(type==="SOLID"||type==="TRACE"){
             const vertices=[pt(p),pt(p,11),pt(p,13),pt(p,12)].filter(valid);
@@ -185,7 +268,8 @@ export function openMobileDxfViewer(initialFile?:File){
     const unit=document.createElement("select");unit.setAttribute("aria-label","Drawing unit");
     for(const [v,l] of [["native",t.unit],["mm","mm"],["in","inch"]]){const o=document.createElement("option");o.value=v;o.textContent=l;unit.append(o);}
     let data:ReturnType<typeof parseMobileDxf>|undefined;
-    let visible=new Set<string>(),scale=1,ox=0,oy=0,w=1,h=1,dark=true;
+    let visible=new Set<string>(),scale=1,ox=0,oy=0,w=1,h=1,dark=Config.instance.themeMode==="dark"||(Config.instance.themeMode==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches);
+    shell.classList.toggle("dark",dark);
     let mode:"pan"|"dist"|"angle"|"radius"="pan", picks:Point[]=[],selected:Arc|undefined;
     let loadId=0;
     const ctx=canvas.getContext("2d");
@@ -207,6 +291,7 @@ export function openMobileDxfViewer(initialFile?:File){
     const points=(e:Entity):Point[]=>{
         if(e.kind==="line")return [e.a,e.b,{x:(e.a.x+e.b.x)/2,y:(e.a.y+e.b.y)/2}];
         if(e.kind==="arc")return [e.c,at(e.c,e.r,e.start),at(e.c,e.r,e.start+e.sweep),...[0,Math.PI/2,Math.PI,Math.PI*1.5].filter(a=>arcContains(e,a)).map(a=>at(e.c,e.r,a))];
+        if(e.kind==="path")return e.points;
         return [];
     };
     const draw=()=>{
@@ -216,7 +301,8 @@ export function openMobileDxfViewer(initialFile?:File){
             ctx.beginPath();
             if(e.kind==="line"){const a=screen(e.a),b=screen(e.b);ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}
             else if(e.kind==="arc"){const c=screen(e.c);ctx.arc(c.x,c.y,e.r*scale,-e.start,-e.start-e.sweep,e.sweep>0);ctx.stroke();}
-            else{const p=screen(e.p);ctx.save();ctx.translate(p.x,p.y);ctx.rotate(-e.rotation);ctx.font=Math.max(1,e.height*scale)+"px sans-serif";e.text.split("\n").forEach((line,i)=>ctx.fillText(line,0,i*e.height*scale*1.25));ctx.restore();}
+            else if(e.kind==="path"){const pts=e.points.map(screen);if(pts.length===1){ctx.moveTo(pts[0].x-2,pts[0].y);ctx.lineTo(pts[0].x+2,pts[0].y);ctx.moveTo(pts[0].x,pts[0].y-2);ctx.lineTo(pts[0].x,pts[0].y+2);}else if(pts.length){ctx.moveTo(pts[0].x,pts[0].y);for(const q of pts.slice(1))ctx.lineTo(q.x,q.y);}ctx.stroke();}
+            else{const p=screen(e.p);ctx.save();ctx.translate(p.x,p.y);ctx.rotate(-e.rotation);ctx.font=Math.max(1,e.height*scale)+'px "Noto Sans CJK KR", "Noto Sans KR", "Noto Sans", "Malgun Gothic", sans-serif';e.text.split("\n").forEach((line,i)=>ctx.fillText(line,0,i*e.height*scale*1.25));ctx.restore();}
         }
         ctx.strokeStyle="#1dcc80";ctx.fillStyle="#1dcc80";ctx.lineWidth=2;
         if(selected){const c=screen(selected.c);ctx.beginPath();ctx.arc(c.x,c.y,selected.r*scale,-selected.start,-selected.start-selected.sweep,selected.sweep>0);ctx.stroke();}
@@ -265,7 +351,7 @@ export function openMobileDxfViewer(initialFile?:File){
     button(bar,t.open,()=>{file.value="";file.click();});
     bar.append(name);
     button(bar,t.fit,fit);
-    button(bar,t.light,()=>{dark=!dark;shell.classList.toggle("dark",dark);draw();});
+    button(bar,t.light,()=>{dark=!dark;Config.instance.themeMode=dark?"dark":"light";shell.classList.toggle("dark",dark);draw();});
     const modes:Array<["pan"|"dist"|"angle"|"radius",string]>=[["pan",t.pan],["dist",t.dist],["angle",t.angle],["radius",t.radius]];
     const modeButtons:HTMLButtonElement[]=[];
     for(const [key,label] of modes){const b=button(tools,label,()=>{mode=key;picks=[];selected=undefined;modeButtons.forEach((el,i)=>el.setAttribute("aria-pressed",String(modes[i][0]===mode)));result();draw();});b.setAttribute("aria-pressed",String(key===mode));modeButtons.push(b);}
@@ -280,7 +366,7 @@ export function openMobileDxfViewer(initialFile?:File){
             if(f.size>20*1024*1024)throw new Error(t.large);
             show(lang.startsWith("vi")?"Đang đọc bản vẽ…":lang.startsWith("ko")?"도면 읽는 중…":"Reading drawing…");
             const isDwg=/\.dwg$/i.test(f.name);
-            const source=isDwg?await readDwgOffline(await f.arrayBuffer()):await f.text();
+            const source=isDwg?await readDwgOffline(await f.arrayBuffer()):decodeCadBytes(new Uint8Array(await f.arrayBuffer()));
             const parsed=parseMobileDxf(source);if(id!==loadId)return;
             data=parsed;visible=new Set(parsed.entities.map(e=>e.layer));
             unit.options[1].disabled=unit.options[2].disabled=!sourceMm();unit.value=sourceMm()?"mm":"native";
