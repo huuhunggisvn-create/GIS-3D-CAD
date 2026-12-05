@@ -227,13 +227,18 @@ export function openMobileDxfViewer(){
 }
 
 // The worker loads a locally packaged GPL-compatible LibreDWG WebAssembly build.
-function readDwgOffline(bytes:ArrayBuffer):Promise<string>{
+async function readDwgOffline(bytes:ArrayBuffer):Promise<string>{
+    const url=new URL("dwg-engine/libredwg-web.wasm",document.baseURI);
+    const response=await fetch(url,{cache:"no-store"});
+    if(!response.ok)throw new Error("DWG engine asset HTTP "+response.status);
+    const wasm=await response.arrayBuffer();
+    if(!wasm.byteLength||!WebAssembly.validate(wasm))throw new Error("Packaged DWG engine is empty or invalid ("+wasm.byteLength+" bytes)");
     return new Promise((resolve,reject)=>{
         const worker=new Worker(new URL("dwg-engine/worker.js",document.baseURI),{type:"module"});
         const done=()=>{clearTimeout(timer);worker.terminate();};
         const timer=window.setTimeout(()=>{done();reject(new Error("DWG conversion timed out"));},90000);
         worker.onmessage=(e:MessageEvent<{text?:string;error?:string}>)=>{done();if(typeof e.data.text==="string")resolve(e.data.text);else reject(new Error(e.data.error??"DWG conversion failed"));};
         worker.onerror=()=>{done();reject(new Error("Offline DWG engine failed to load"));};
-        worker.postMessage(bytes,[bytes]);
+        worker.postMessage({drawing:bytes,wasm},[bytes,wasm]);
     });
 }

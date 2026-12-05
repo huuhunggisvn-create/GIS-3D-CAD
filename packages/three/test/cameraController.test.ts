@@ -246,6 +246,18 @@ describe("CameraController — rotate", () => {
 // ============================================================================
 
 describe("CameraController — zoom", () => {
+    test("mobile zoom cannot move the camera through a model, and Fit resets zoom", () => {
+        const cc = new CameraController(createFakeView());
+        const mobile = cc as unknown as { zoomMobile(delta: number): void };
+        const pos = cc.cameraPosition;
+        const target = cc.cameraTarget;
+        for(let i=0;i<300;i++)mobile.zoomMobile(-5);
+        expect(cc.camera.zoom).toBe(64);
+        expect(cc.cameraPosition.distanceTo(pos)).toBeCloseTo(0);
+        expect(cc.cameraTarget.distanceTo(target)).toBeCloseTo(0);
+        cc.fitContent();
+        expect(cc.camera.zoom).toBe(1);
+    });
     test("zoom changes camera position", () => {
         const view = createFakeView();
         const cc = new CameraController(view);

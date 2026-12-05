@@ -30,9 +30,10 @@ jobs:
         run: |
           npm ci
           bash scripts/prepare-gis-dwg.sh
-          npx rstest run packages/ui/test/mobileDxfViewer.test.ts
+          npx rstest run packages/ui/test/mobileDxfViewer.test.ts packages/three/test/cameraController.test.ts
           npm run build
           test -f dist/index.html
+          cmp public/dwg-engine/libredwg-web.wasm dist/dwg-engine/libredwg-web.wasm
       - name: Prepare Android wrapper
         run: |
           mkdir "$RUNNER_TEMP/gis-android"
@@ -57,13 +58,14 @@ jobs:
             if [ "$attempt" = 4 ]; then exit 1; fi
             sleep "$((attempt * 60))"
           done
-          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/GIS-CAD-V1.2-preview.apk"
+          unzip -p app/build/outputs/apk/debug/app-debug.apk assets/public/dwg-engine/libredwg-web.wasm | cmp - "$GITHUB_WORKSPACE/public/dwg-engine/libredwg-web.wasm"
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/GIS-CAD-V1.3-preview.apk"
       - name: Archive matching source revision
-        run: git archive --format=zip --output=GIS-CAD-V1.2-source.zip HEAD
+        run: git archive --format=zip --output=GIS-CAD-V1.3-source.zip HEAD
       - uses: actions/upload-artifact@v4
         with:
-          name: GIS-CAD-V1.2-preview-APK-and-SOURCE
+          name: GIS-CAD-V1.3-preview-APK-and-SOURCE
           path: |
-            GIS-CAD-V1.2-preview.apk
-            GIS-CAD-V1.2-source.zip
+            GIS-CAD-V1.3-preview.apk
+            GIS-CAD-V1.3-source.zip
           if-no-files-found: error

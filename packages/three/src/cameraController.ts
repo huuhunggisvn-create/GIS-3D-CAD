@@ -39,6 +39,9 @@ const CAMERA_FOV = 50;
 const CAMERA_NEAR = 0.1;
 const CAMERA_FAR = 1e6;
 const MIN_CARME_TO_TARGET = 50;
+// Mobile optical zoom keeps the camera outside the geometry, avoiding clipping/crossing.
+const MIN_MOBILE_ZOOM = 0.1;
+const MAX_MOBILE_ZOOM = 64;
 const SHAPE_EMPTY_SIZE = 800;
 // A frame that arrives late (a background tab waking up) must not skip the whole fly-to.
 const MAX_TRANSITION_STEP_MS = 100;
@@ -148,9 +151,20 @@ export class CameraController extends Observable implements ICameraController {
         }
     }
 
+    private isMobileNavigation(): boolean {
+        return typeof window !== "undefined" && (/android|iphone|ipad/i.test(navigator.userAgent) || !!window.matchMedia?.("(pointer: coarse)").matches);
+    }
+
+    private zoomMobile(delta: number): void {
+        if (!Number.isFinite(delta) || delta === 0) return;
+        const factor = delta < 0 ? 1.12 : 1 / 1.12;
+        this._camera.zoom = Math.max(MIN_MOBILE_ZOOM, Math.min(MAX_MOBILE_ZOOM, this._camera.zoom * factor));
+        this._camera.updateProjectionMatrix();
+    }
+
     pan(dx: number, dy: number): void {
         this.cancelTransition();
-        const ratio = PAN_SPEED_FACTOR * this._target.distanceTo(this._position);
+        const ratio = PAN_SPEED_FACTOR * this._target.distanceTo(this._position) / this._camera.zoom;
         const direction = this._target.clone().sub(this._position).normalize();
         const hor = direction.clone().cross(this.camera.up).normalize();
         const ver = hor.clone().cross(direction).normalize();
@@ -275,6 +289,8 @@ export class CameraController extends Observable implements ICameraController {
     }
 
     fitContent(options?: CameraTransitionOptions): void {
+        this._camera.zoom = 1;
+        this._camera.updateProjectionMatrix();
         const context = this.view.document.visual.context as ThreeVisualContext;
         const sphere = this.getBoundingSphere(context, options?.scope);
         // The limiting half-angle: the vertical one for a landscape frame, the narrower horizontal
@@ -349,6 +365,10 @@ export class CameraController extends Observable implements ICameraController {
 
     zoom(x: number, y: number, delta: number): void {
         this.cancelTransition();
+        if (this.isMobileNavigation()) {
+            this.zoomMobile(delta);
+            return;
+        }
         const vector = this._target.clone().sub(this._position);
 
         const zoomFactor = this.caclueZoomFactor(x, y, vector);
