@@ -79,9 +79,9 @@ export function parseMobileDxf(source:string) {
     return {entities,skipped,units};
 }
 const labels = {
-    en:{close:"Back",open:"Open DXF",fit:"Fit",pan:"View",dist:"Distance",angle:"Angle",radius:"Radius / Ø",clear:"Clear",layers:"Layers",light:"Light / dark",empty:"Open an ASCII DXF file",snap:"Tap a CAD endpoint, midpoint, center or quadrant",circle:"Tap a circle or arc",partial:"PARTIAL DRAWING — not for final inspection",error:"Cannot read this DXF",unit:"drawing units",large:"File exceeds 20 MB",none:"No supported geometry",miss:"No snap point nearby",unsupported:"Unsupported / omitted",ready:"Drag to pan; pinch to zoom"},
-    vi:{close:"Quay lại",open:"Mở DXF",fit:"Vừa màn",pan:"Xem",dist:"Khoảng cách",angle:"Góc",radius:"Bán kính / Ø",clear:"Xóa đo",layers:"Lớp",light:"Sáng / tối",empty:"Mở file DXF dạng văn bản",snap:"Chạm đầu mút, trung điểm, tâm hoặc điểm phần tư",circle:"Chạm đường tròn hoặc cung",partial:"BẢN VẼ CHƯA ĐẦY ĐỦ — không dùng nghiệm thu",error:"Không đọc được DXF",unit:"đơn vị bản vẽ",large:"File vượt 20 MB",none:"Không có hình học hỗ trợ",miss:"Không có điểm bắt gần đây",unsupported:"Không hỗ trợ / bỏ qua",ready:"Kéo để di chuyển; chụm hai ngón để zoom"},
-    ko:{close:"뒤로",open:"DXF 열기",fit:"전체 보기",pan:"보기",dist:"거리",angle:"각도",radius:"반지름 / Ø",clear:"측정 지우기",layers:"레이어",light:"밝게 / 어둡게",empty:"ASCII DXF 파일 열기",snap:"끝점, 중점, 중심 또는 사분점을 선택",circle:"원 또는 호 선택",partial:"일부 도면 — 최종 검사에 사용 금지",error:"DXF 읽기 실패",unit:"도면 단위",large:"20 MB 초과",none:"지원되는 형상 없음",miss:"주변 스냅점 없음",unsupported:"미지원 / 생략",ready:"드래그 이동, 두 손가락 확대/축소"},
+    en:{close:"Back",open:"Open DWG / DXF",fit:"Fit",pan:"View",dist:"Distance",angle:"Angle",radius:"Radius / Ø",clear:"Clear",layers:"Layers",light:"Light / dark",empty:"Open a DWG or ASCII DXF file",snap:"Tap a CAD endpoint, midpoint, center or quadrant",circle:"Tap a circle or arc",partial:"PARTIAL DRAWING — not for final inspection",error:"Cannot read drawing",unit:"drawing units",large:"File exceeds 20 MB",none:"No supported geometry",miss:"No snap point nearby",unsupported:"Unsupported / omitted",ready:"Drag to pan; pinch to zoom"},
+    vi:{close:"Quay lại",open:"Mở DWG / DXF",fit:"Vừa màn",pan:"Xem",dist:"Khoảng cách",angle:"Góc",radius:"Bán kính / Ø",clear:"Xóa đo",layers:"Lớp",light:"Sáng / tối",empty:"Mở DWG hoặc DXF dạng văn bản",snap:"Chạm đầu mút, trung điểm, tâm hoặc điểm phần tư",circle:"Chạm đường tròn hoặc cung",partial:"BẢN VẼ CHƯA ĐẦY ĐỦ — không dùng nghiệm thu",error:"Không đọc được bản vẽ",unit:"đơn vị bản vẽ",large:"File vượt 20 MB",none:"Không có hình học hỗ trợ",miss:"Không có điểm bắt gần đây",unsupported:"Không hỗ trợ / bỏ qua",ready:"Kéo để di chuyển; chụm hai ngón để zoom"},
+    ko:{close:"뒤로",open:"DWG / DXF 열기",fit:"전체 보기",pan:"보기",dist:"거리",angle:"각도",radius:"반지름 / Ø",clear:"측정 지우기",layers:"레이어",light:"밝게 / 어둡게",empty:"DWG 또는 ASCII DXF 열기",snap:"끝점, 중점, 중심 또는 사분점을 선택",circle:"원 또는 호 선택",partial:"일부 도면 — 최종 검사에 사용 금지",error:"도면 읽기 실패",unit:"도면 단위",large:"20 MB 초과",none:"지원되는 형상 없음",miss:"주변 스냅점 없음",unsupported:"미지원 / 생략",ready:"드래그 이동, 두 손가락 확대/축소"},
 };
 export function openMobileDxfViewer(){
     const lang=String(I18n.currentLanguage()).toLowerCase();
@@ -210,9 +210,12 @@ export function openMobileDxfViewer(){
         const f=file.files?.[0];if(!f)return;const id=++loadId;
         data=undefined;visible.clear();picks=[];selected=undefined;layerPanel.replaceChildren();warn.hidden=true;name.textContent=f.name;draw();
         try{
-            if(!/\.dxf$/i.test(f.name))throw new Error("DXF only; DWG not supported");
+            if(!/\.(dxf|dwg)$/i.test(f.name))throw new Error("DWG / DXF only");
             if(f.size>20*1024*1024)throw new Error(t.large);
-            const parsed=parseMobileDxf(await f.text());if(id!==loadId)return;
+            show(lang.startsWith("vi")?"Đang đọc bản vẽ…":lang.startsWith("ko")?"도면 읽는 중…":"Reading drawing…");
+            const isDwg=/\.dwg$/i.test(f.name);
+            const source=isDwg?await readDwgOffline(await f.arrayBuffer()):await f.text();
+            const parsed=parseMobileDxf(source);if(id!==loadId)return;
             data=parsed;visible=new Set(parsed.entities.map(e=>e.layer));
             unit.options[1].disabled=unit.options[2].disabled=!sourceMm();unit.value=sourceMm()?"mm":"native";
             for(const l of [...visible].sort()){const label=document.createElement("label"),c=document.createElement("input");c.type="checkbox";c.checked=true;c.onchange=()=>{if(c.checked)visible.add(l);else visible.delete(l);picks=[];selected=undefined;result();draw();};label.append(c,document.createTextNode(l));layerPanel.append(label);}
@@ -221,4 +224,16 @@ export function openMobileDxfViewer(){
         }catch(e){if(id===loadId)show(t.error+": "+String(e));}
     };
     shell.append(bar,file,warn,stage,info,tools);shadow.append(css,shell);document.body.append(host);observer.observe(stage);resize();
+}
+
+// The worker loads a locally packaged GPL-compatible LibreDWG WebAssembly build.
+function readDwgOffline(bytes:ArrayBuffer):Promise<string>{
+    return new Promise((resolve,reject)=>{
+        const worker=new Worker(new URL("dwg-engine/worker.js",document.baseURI),{type:"module"});
+        const done=()=>{clearTimeout(timer);worker.terminate();};
+        const timer=window.setTimeout(()=>{done();reject(new Error("DWG conversion timed out"));},90000);
+        worker.onmessage=(e:MessageEvent<{text?:string;error?:string}>)=>{done();if(typeof e.data.text==="string")resolve(e.data.text);else reject(new Error(e.data.error??"DWG conversion failed"));};
+        worker.onerror=()=>{done();reject(new Error("Offline DWG engine failed to load"));};
+        worker.postMessage(bytes,[bytes]);
+    });
 }

@@ -166,3 +166,8 @@
     .content .rightPanel { position: absolute; inset: 0 0 0 auto; width: min(90%, 380px) !important; max-width: 90%; min-width: 0; z-index: 20; }
     .chatResizer, .sidebarResizer { display: none; }
 }
+
+@media (pointer: coarse) and (max-width: 1100px) {
+    .mobileTools { flex-wrap: wrap; }
+    .mobileTools button { flex: 0 0 auto; }
+}

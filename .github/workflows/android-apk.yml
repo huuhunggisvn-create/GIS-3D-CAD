@@ -1,6 +1,10 @@
 name: Build GIS Android APK
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/android-apk.yml"
 permissions:
   contents: read
 jobs:
@@ -25,6 +29,7 @@ jobs:
       - name: Build original CAD
         run: |
           npm ci
+          bash scripts/prepare-gis-dwg.sh
           npx rstest run packages/ui/test/mobileDxfViewer.test.ts
           npm run build
           test -f dist/index.html
@@ -35,10 +40,12 @@ jobs:
           npm init -y
           npm install --save-exact @capacitor/core@7.4.3 @capacitor/cli@7.4.3 @capacitor/android@7.4.3
           cp -r "$GITHUB_WORKSPACE/dist" ./www
-          npx cap init "GIS 3D CAD" "vn.gis.cad" --web-dir www
+          npx cap init "GIS CAD" "vn.gis.cad" --web-dir www
           node -e 'const fs=require("fs");const p="capacitor.config.json";const c=JSON.parse(fs.readFileSync(p,"utf8"));c.android={...c.android,adjustMarginsForEdgeToEdge:"force"};fs.writeFileSync(p,JSON.stringify(c,null,2));'
           npx cap add android
           npx cap sync android
+          python3 -m pip install --user Pillow
+          python3 "$GITHUB_WORKSPACE/scripts/gis-android-icons.py" "$GITHUB_WORKSPACE/public/gis-cad-logo.png" android/app/src/main/res
       - uses: gradle/actions/setup-gradle@v4
       - name: Build debug APK
         run: |

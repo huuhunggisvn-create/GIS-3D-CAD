@@ -110,7 +110,7 @@ export class Home extends HTMLElement {
                 button({
                     className: `${style.button} ${style.viewerButton}`,
                     onclick: () => openMobileDxfViewer(),
-                }, svg({ icon: "icon-folder" }), span({ textContent: "2D Viewer · DXF" })),
+                }, svg({ icon: "icon-folder" }), span({ textContent: "2D Viewer · DWG / DXF" })),
                 this.currentDocument(),
             ),
 
@@ -122,11 +122,11 @@ export class Home extends HTMLElement {
     private logoSection() {
         return div(
             { className: style.logo },
-            svg({ icon: "icon-chili" }),
+            img({ src: "gis-cad-logo.png", alt: "GIS CAD", width: 40, height: 40 }),
             div(
                 { className: style.logoText },
-                span({ className: style.wordmark, textContent: "CHILI3D" }),
-                span({ className: style.version, textContent: `v${__APP_VERSION__}` }),
+                span({ className: style.wordmark, textContent: "GIS CAD" }),
+                span({ className: style.version, textContent: "V1.2 Preview" }),
             ),
         );
     }
