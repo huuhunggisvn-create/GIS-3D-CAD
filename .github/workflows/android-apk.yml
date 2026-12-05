@@ -95,7 +95,7 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
-          script: cd "$RUNNER_TEMP/gis-android/android" && bash gradlew connectedDebugAndroidTest --no-daemon --max-workers=2
+          script: cd "$RUNNER_TEMP/gis-android/android" && bash gradlew :app:connectedDebugAndroidTest --no-daemon --max-workers=2
       - name: Archive matching source revision
         run: git archive --format=zip --output=GIS-CAD-V1.9.1-source.zip HEAD
       - uses: actions/upload-artifact@v4
