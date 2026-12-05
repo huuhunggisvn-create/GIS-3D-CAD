@@ -1,5 +1,6 @@
 // Isolated 2D renderer; retain Chili3D and the basic viewer as fallback.
 import { Config, I18n, rememberCadFile } from "@chili3d/core";
+import { openCadGlossary } from "../cadGlossary";
 import { openMobileDxfViewer } from "./mobileDxfViewer";
 export function openAdvancedCadViewer(initialFile?:File){
     const frame=document.createElement("iframe");
@@ -15,6 +16,7 @@ export function openAdvancedCadViewer(initialFile?:File){
         const {action,file,theme}=e.data;
         if(action==="ready"&&last)frame.contentWindow?.postMessage({channel:"gis-2d",action:"load",file:last},window.location.origin);
         if(action==="close")close();
+        if(action==="glossary")openCadGlossary();
         if(action==="theme"&&(theme==="light"||theme==="dark"))Config.instance.themeMode=theme;
         if(action==="selected"&&file instanceof File)last=file;
         if(action==="opened"&&file instanceof File){last=file;void rememberCadFile(file,"2D","partial").catch(err=>console.warn("CAD history:",err));}

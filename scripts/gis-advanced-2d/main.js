@@ -10,7 +10,7 @@ const tr=(v,k,e)=>vi?v:ko?k:e;
 document.documentElement.lang=vi?"vi":ko?"ko":"en";
 // Dedicated viewer iframe: overlay the English registry locally, never touch drawing text or command IDs.
 if(vi){AcApI18n.mergeLocaleMessage("en",viCAD);AcApI18n.setCurrentLocale("en");}else if(ko)AcApI18n.setCurrentLocale("ko");
-const labels={back:tr("Quay lại","뒤로","Back"),open:tr("Mở DWG / DXF","DWG / DXF 열기","Open DWG / DXF"),fit:tr("Vừa khung nhìn","전체 보기","Fit"),theme:tr("Ngày / Đêm","밝게 / 어둡게","Day / Night"),pan:tr("Di chuyển","이동","Pan"),dist:tr("Khoảng cách","거리","Distance"),angle:tr("Góc","각도","Angle"),arc:tr("Đo cung tròn","호 측정","Arc"),clear:tr("Xóa kết quả đo","측정 지우기","Clear"),basic:tr("2D dự phòng","기본 뷰어","Basic viewer")};
+const labels={glossary:tr("Thuật ngữ CAD","CAD 용어","CAD glossary"),back:tr("Quay lại","뒤로","Back"),open:tr("Mở DWG / DXF","DWG / DXF 열기","Open DWG / DXF"),fit:tr("Vừa khung nhìn","전체 보기","Fit"),theme:tr("Ngày / Đêm","밝게 / 어둡게","Day / Night"),pan:tr("Di chuyển","이동","Pan"),dist:tr("Khoảng cách","거리","Distance"),angle:tr("Góc","각도","Angle"),arc:tr("Đo cung tròn","호 측정","Arc"),clear:tr("Xóa kết quả đo","측정 지우기","Clear"),basic:tr("2D dự phòng","기본 뷰어","Basic viewer")};
 for(const [id,label] of Object.entries(labels))$(id).textContent=label;
 $("notice").textContent=tr("Bộ xem CAD mới · Font thay thế có thể khác bản gốc. Chưa dùng nghiệm thu khi chưa đối chiếu.","새 CAD 뷰어 · 대체 글꼴은 원본과 다를 수 있습니다. 검증 전 최종 검사 금지.","New CAD viewer · substituted fonts may differ. Verify against the original before inspection.");
 const send=(action,extra={})=>parent.postMessage({channel:"gis-2d",action,...extra},location.origin);
@@ -44,6 +44,7 @@ async function load(file){
 }
 $("open").onclick=()=>{$("file").value="";$("file").click();};
 $("file").onchange=()=>void load($("file").files?.[0]);
+$("glossary").onclick=()=>send("glossary");
 $("back").onclick=()=>send("close");$("basic").onclick=()=>send("fallback");
 $("theme").onclick=()=>{dark=!dark;document.body.classList.toggle("light",!dark);send("theme",{theme:dark?"dark":"light"});if(opened)manager.sendStringToExecute("switchbg");};
 document.body.classList.toggle("light",!dark);

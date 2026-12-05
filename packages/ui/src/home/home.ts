@@ -19,6 +19,7 @@ import {
 import { a, button, collection, div, img, label, span, svg } from "@chili3d/element";
 import style from "./home.module.css";
 import { LanguageSelector } from "./languageSelector";
+import { openCadGlossary } from "../cadGlossary";
 import { openAdvancedCadViewer } from "./advancedCadViewer";
 import { Navigation3DSelector } from "./navigation3DSelector";
 import { OrbitModeSelector } from "./orbitModeSelector";
@@ -116,6 +117,7 @@ export class Home extends HTMLElement {
                     onclick: () => openAdvancedCadViewer(),
                 }, svg({ icon: "icon-folder" }), span({ textContent: new Localize("gis.viewer2d" as I18nKeys) })),
                 button({className:`${style.button} ${style.viewerButton}`,onclick:()=>void this.showCadHistory()},svg({icon:"icon-folder"}),span({textContent:new Localize("gis.history" as I18nKeys)})),
+                button({className:`${style.button} ${style.viewerButton}`,onclick:openCadGlossary},span({textContent:new Localize("gis.glossary" as I18nKeys)})),
                 this.currentDocument(),
             ),
 

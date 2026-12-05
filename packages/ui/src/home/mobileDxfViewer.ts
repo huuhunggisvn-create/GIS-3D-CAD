@@ -1,4 +1,5 @@
 // GIS mobile read-only DXF viewer. AGPL-3.0.
+import { openCadGlossary } from "../cadGlossary";
 import { Config, I18n, rememberCadFile } from "@chili3d/core";
 
 type Point = { x: number; y: number };
@@ -351,6 +352,7 @@ export function openMobileDxfViewer(initialFile?:File){
     button(bar,t.open,()=>{file.value="";file.click();});
     bar.append(name);
     button(bar,t.fit,fit);
+    button(bar,lang.startsWith("vi")?"Thuật ngữ CAD":lang.startsWith("ko")?"CAD 용어":"CAD glossary",openCadGlossary);
     button(bar,t.light,()=>{dark=!dark;Config.instance.themeMode=dark?"dark":"light";shell.classList.toggle("dark",dark);draw();});
     const modes:Array<["pan"|"dist"|"angle"|"radius",string]>=[["pan",t.pan],["dist",t.dist],["angle",t.angle],["radius",t.radius]];
     const modeButtons:HTMLButtonElement[]=[];
