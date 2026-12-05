@@ -15,6 +15,7 @@ import {
 import { a, button, collection, div, img, label, span, svg } from "@chili3d/element";
 import style from "./home.module.css";
 import { LanguageSelector } from "./languageSelector";
+import { openMobileDxfViewer } from "./mobileDxfViewer";
 import { Navigation3DSelector } from "./navigation3DSelector";
 import { OrbitModeSelector } from "./orbitModeSelector";
 import { ThemeSelector } from "./themeSelector";
@@ -106,6 +107,10 @@ export class Home extends HTMLElement {
                 { className: style.top },
                 this.logoSection(),
                 this.applicationCommands(),
+                button({
+                    className: `${style.button} ${style.viewerButton}`,
+                    onclick: () => openMobileDxfViewer(),
+                }, svg({ icon: "icon-folder" }), span({ textContent: "2D Viewer · DXF" })),
                 this.currentDocument(),
             ),
 
