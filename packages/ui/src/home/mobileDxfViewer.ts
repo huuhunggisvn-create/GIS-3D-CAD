@@ -1,11 +1,11 @@
 // GIS mobile read-only DXF viewer. AGPL-3.0.
-import { I18n } from "@chili3d/core";
+import { I18n, rememberCadFile } from "@chili3d/core";
 
 type Point = { x: number; y: number };
 type Line = { kind: "line"; a: Point; b: Point; layer: string };
 type Arc = { kind: "arc"; c: Point; r: number; start: number; sweep: number; layer: string };
 type Note = { kind: "text"; p: Point; text: string; height: number; rotation: number; layer: string };
-type Entity = Line | Arc | Note;
+type Entity = (Line | Arc | Note) & { annotation?: boolean };
 type Pair = [number, string];
 const TAU = Math.PI * 2;
 const norm = (a: number) => ((a % TAU) + TAU) % TAU;
@@ -32,6 +32,10 @@ export function parseMobileDxf(source:string) {
     const u=pairs.findIndex(p=>p[0]===9&&p[1]==="$INSUNITS");
     const units=u>=0&&pairs[u+1]?.[0]===70?Number(pairs[u+1][1]):0;
     let section="", found=false;
+    type Raw = {type:string; p:Pair[]};
+    const blocks = new Map<string,{base:Point; records:Raw[]}>();
+    const model:Raw[]=[];
+    let block: {base:Point; records:Raw[]} | undefined;
     const addLine=(a:Point,b:Point,layer:string,bulge=0)=>{
         if(!valid(a)||!valid(b)||!Number.isFinite(bulge)||distance(a,b)===0){skip("invalid segment");return;}
         if(Math.abs(bulge)<1e-10){entities.push({kind:"line",a,b,layer});return;}
@@ -45,13 +49,62 @@ export function parseMobileDxf(source:string) {
         if(code!==0)continue;
         if(type==="SECTION"){section=pairs[i]?.[0]===2?pairs[i][1]:"";if(section==="ENTITIES")found=true;continue;}
         if(type==="ENDSEC"){section="";continue;}
-        if(section!=="ENTITIES")continue;
+        if(section!=="ENTITIES"&&section!=="BLOCKS")continue;
         const begin=i;while(i<pairs.length&&pairs[i][0]!==0)i++;
-        const p=pairs.slice(begin,i), layer=get(p,8)??"0";
-        if(num(p,67,0)===1||((get(p,410)??"Model").toLowerCase()!=="model")){skip("paper space");continue;}
-        if(num(p,210,0)!==0||num(p,220,0)!==0||num(p,230,1)!==1){skip(type+" (OCS)");continue;}
+        const p=pairs.slice(begin,i);
+        if(section==="ENTITIES"){model.push({type,p});continue;}
+        if(type==="BLOCK"){
+            const name=get(p,2);
+            block={base:{x:num(p,10,0),y:num(p,20,0)},records:[]};
+            if(name)blocks.set(name.toUpperCase(),block);
+        }else if(type==="ENDBLK"){block=undefined;}
+        else block?.records.push({type,p});
+    }
+    let work=0;
+    const expand=(record:Raw,depth=0,inheritedLayer="0",annotation=false)=>{
+        const {type,p}=record;
+        const rawLayer=get(p,8)??"0", layer=rawLayer==="0"?inheritedLayer:rawLayer;
+        if(++work>250000||depth>24){skip("block expansion limit");return;}
+        if(depth===0&&(num(p,67,0)===1||((get(p,410)??"Model").toLowerCase()!=="model"))){skip("paper space");return;}
+        if(num(p,210,0)!==0||num(p,220,0)!==0||num(p,230,1)!==1){skip(type+" (OCS)");return;}
+        if(type==="INSERT"||type==="DIMENSION"){
+            const definition=blocks.get((get(p,2)??"").toUpperCase());
+            if(!definition){skip(type);return;}
+            const dim=type==="DIMENSION";
+            const origin=dim?{x:0,y:0}:{x:num(p,10,0),y:num(p,20,0)};
+            const sx=dim?1:num(p,41,1),sy=dim?1:num(p,42,1),rot=dim?0:num(p,50,0)*Math.PI/180;
+            if(!valid(origin)||!valid(definition.base)||![sx,sy,rot].every(Number.isFinite)||sx===0||sy===0){skip(type+" invalid transform");return;}
+            const cols=dim?1:num(p,70,1),rows=dim?1:num(p,71,1);
+            if(!Number.isInteger(cols)||!Number.isInteger(rows)||cols<1||rows<1||cols*rows>10000){skip(type+" array");return;}
+            const cs=Math.cos(rot),sn=Math.sin(rot);
+            for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
+                const transform=(q:Point):Point=>{
+                    const x=(q.x-definition.base.x)*sx+col*num(p,44,0);
+                    const y=(q.y-definition.base.y)*sy+row*num(p,45,0);
+                    return {x:origin.x+x*cs-y*sn,y:origin.y+x*sn+y*cs};
+                };
+                const start=entities.length;
+                for(const child of definition.records)expand(child,depth+1,layer,annotation||dim);
+                const expanded=entities.splice(start);
+                for(const e of expanded){
+                    if(e.kind==="line"){e.a=transform(e.a);e.b=transform(e.b);}
+                    else if(e.kind==="arc"){
+                        if(Math.abs(Math.abs(sx)-Math.abs(sy))>1e-9*Math.max(Math.abs(sx),Math.abs(sy))){skip("nonuniform scaled arc");continue;}
+                        const a=transform(at(e.c,e.r,e.start));e.c=transform(e.c);e.r*=Math.abs(sx);
+                        e.start=Math.atan2(a.y-e.c.y,a.x-e.c.x);e.sweep*=Math.sign(sx*sy);
+                    }else{
+                        e.p=transform(e.p);e.height*=Math.abs(sy);e.rotation=rot+Math.atan2(sy*Math.sin(e.rotation),sx*Math.cos(e.rotation));
+                        if(sx*sy<0||Math.abs(Math.abs(sx)-Math.abs(sy))>1e-9)skip("transformed text layout");
+                    }
+                    if(annotation||dim)e.annotation=true;
+                    entities.push(e);
+                }
+            }
+            return;
+        }
+        const first=entities.length;
         if(type==="LINE"){
-            if(num(p,30,0)!==num(p,31,0)){skip("3D LINE");continue;}
+            if(num(p,30,0)!==num(p,31,0)){skip("3D LINE");return;}
             addLine(pt(p),pt(p,11),layer);
         }else if(type==="CIRCLE"||type==="ARC"){
             const c=pt(p),r=num(p,40),start=type==="CIRCLE"?0:num(p,50)*Math.PI/180;
@@ -64,17 +117,30 @@ export function parseMobileDxf(source:string) {
                 else if(k===20&&vertices.length)vertices[vertices.length-1].y=Number(v);
                 else if(k===42&&vertices.length)vertices[vertices.length-1].bulge=Number(v);
             }
-            if(vertices.length!==num(p,90,vertices.length)||vertices.length<2||vertices.some(v=>!valid(v))){skip(type);continue;}
+            if(vertices.length!==num(p,90,vertices.length)||vertices.length<2||vertices.some(v=>!valid(v))){skip(type);return;}
             for(let j=1;j<vertices.length;j++)addLine(vertices[j-1],vertices[j],layer,vertices[j-1].bulge);
             if(num(p,70,0)&1)addLine(vertices[vertices.length-1],vertices[0],layer,vertices[vertices.length-1].bulge);
             if(p.some(([k,v])=>[40,41,43].includes(k)&&Number(v)!==0))skip("polyline width");
-        }else if(type==="TEXT"){
-            const p0=pt(p),height=num(p,40);
-            if(valid(p0)&&height>0&&num(p,72,0)===0&&num(p,73,0)===0){
-                entities.push({kind:"text",p:p0,text:get(p,1)??"",height,rotation:num(p,50,0)*Math.PI/180,layer});
+        }else if(type==="TEXT"||type==="MTEXT"||type==="ATTRIB"){
+            const multi=type==="MTEXT";
+            const align=num(p,72,0),vertical=num(p,73,0);
+            const p0=!multi&&(align||vertical)&&valid(pt(p,11))?pt(p,11):pt(p),height=num(p,40);
+            const raw=p.filter(([k])=>k===1||k===3).map(([,v])=>v).join("");
+            const text=raw.replace(/%%[dD]/g,"°").replace(/%%[pP]/g,"±").replace(/%%[cC]/g,"Ø").replace(/\\P/g,"\n");
+            if(valid(p0)&&height>0){
+                const direction=pt(p,11);
+                const rotation=multi&&valid(direction)&&Math.hypot(direction.x,direction.y)>0?Math.atan2(direction.y,direction.x):num(p,50,0)*Math.PI/180;
+                entities.push({kind:"text",p:p0,text,height,rotation,layer});
+                if(multi||align||vertical||/\\|[{}]/.test(text))skip(type+" layout approximation");
             }else skip(type);
-        }else skip(type);
-    }
+        }else if(type==="SOLID"||type==="TRACE"){
+            const vertices=[pt(p),pt(p,11),pt(p,13),pt(p,12)].filter(valid);
+            for(let i=0;i<vertices.length;i++){const a=vertices[i],b=vertices[(i+1)%vertices.length];if(distance(a,b)>0)addLine(a,b,layer);}
+            if(vertices.length<3)skip(type);
+        }else if(type!=="SEQEND")skip(type);
+        if(annotation)for(let i=first;i<entities.length;i++)entities[i].annotation=true;
+    };
+    for(const record of model)expand(record);
     if(!found)throw new Error("Missing ENTITIES");
     return {entities,skipped,units};
 }
@@ -83,7 +149,7 @@ const labels = {
     vi:{close:"Quay lại",open:"Mở DWG / DXF",fit:"Vừa màn",pan:"Xem",dist:"Khoảng cách",angle:"Góc",radius:"Bán kính / Ø",clear:"Xóa đo",layers:"Lớp",light:"Sáng / tối",empty:"Mở DWG hoặc DXF dạng văn bản",snap:"Chạm đầu mút, trung điểm, tâm hoặc điểm phần tư",circle:"Chạm đường tròn hoặc cung",partial:"BẢN VẼ CHƯA ĐẦY ĐỦ — không dùng nghiệm thu",error:"Không đọc được bản vẽ",unit:"đơn vị bản vẽ",large:"File vượt 20 MB",none:"Không có hình học hỗ trợ",miss:"Không có điểm bắt gần đây",unsupported:"Không hỗ trợ / bỏ qua",ready:"Kéo để di chuyển; chụm hai ngón để zoom"},
     ko:{close:"뒤로",open:"DWG / DXF 열기",fit:"전체 보기",pan:"보기",dist:"거리",angle:"각도",radius:"반지름 / Ø",clear:"측정 지우기",layers:"레이어",light:"밝게 / 어둡게",empty:"DWG 또는 ASCII DXF 열기",snap:"끝점, 중점, 중심 또는 사분점을 선택",circle:"원 또는 호 선택",partial:"일부 도면 — 최종 검사에 사용 금지",error:"도면 읽기 실패",unit:"도면 단위",large:"20 MB 초과",none:"지원되는 형상 없음",miss:"주변 스냅점 없음",unsupported:"미지원 / 생략",ready:"드래그 이동, 두 손가락 확대/축소"},
 };
-export function openMobileDxfViewer(){
+export function openMobileDxfViewer(initialFile?:File){
     const lang=String(I18n.currentLanguage()).toLowerCase();
     const t=lang.startsWith("vi")?labels.vi:lang.startsWith("ko")?labels.ko:labels.en;
     const host=document.createElement("div");
@@ -150,7 +216,7 @@ export function openMobileDxfViewer(){
             ctx.beginPath();
             if(e.kind==="line"){const a=screen(e.a),b=screen(e.b);ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}
             else if(e.kind==="arc"){const c=screen(e.c);ctx.arc(c.x,c.y,e.r*scale,-e.start,-e.start-e.sweep,e.sweep>0);ctx.stroke();}
-            else{const p=screen(e.p);ctx.save();ctx.translate(p.x,p.y);ctx.rotate(-e.rotation);ctx.font=Math.max(1,e.height*scale)+"px sans-serif";ctx.fillText(e.text,0,0);ctx.restore();}
+            else{const p=screen(e.p);ctx.save();ctx.translate(p.x,p.y);ctx.rotate(-e.rotation);ctx.font=Math.max(1,e.height*scale)+"px sans-serif";e.text.split("\n").forEach((line,i)=>ctx.fillText(line,0,i*e.height*scale*1.25));ctx.restore();}
         }
         ctx.strokeStyle="#1dcc80";ctx.fillStyle="#1dcc80";ctx.lineWidth=2;
         if(selected){const c=screen(selected.c);ctx.beginPath();ctx.arc(c.x,c.y,selected.r*scale,-selected.start,-selected.start-selected.sweep,selected.sweep>0);ctx.stroke();}
@@ -174,11 +240,11 @@ export function openMobileDxfViewer(){
         const q=world(p);
         if(mode==="radius"){
             let best=22/scale;selected=undefined;
-            for(const e of active())if(e.kind==="arc"&&arcContains(e,Math.atan2(q.y-e.c.y,q.x-e.c.x))){const d=Math.abs(distance(q,e.c)-e.r);if(d<best){best=d;selected=e;}}
+            for(const e of active())if(!e.annotation&&e.kind==="arc"&&arcContains(e,Math.atan2(q.y-e.c.y,q.x-e.c.x))){const d=Math.abs(distance(q,e.c)-e.r);if(d<best){best=d;selected=e;}}
             if(!selected){show(t.miss);draw();return;}
         }else{
             let best=22/scale,hit:Point|undefined;
-            for(const e of active())for(const a of points(e)){const d=distance(q,a);if(d<best){best=d;hit=a;}}
+            for(const e of active())if(!e.annotation)for(const a of points(e)){const d=distance(q,a);if(d<best){best=d;hit=a;}}
             if(!hit){show(t.miss);return;}
             if(picks.length===(mode==="angle"?3:2))picks=[];
             if(picks.some(a=>distance(a,hit!)<1e-12)){show(t.snap);return;}
@@ -206,8 +272,8 @@ export function openMobileDxfViewer(){
     button(tools,t.clear,()=>{picks=[];selected=undefined;result();draw();});
     button(tools,t.layers,()=>{layerPanel.hidden=!layerPanel.hidden;});
     tools.append(unit);unit.onchange=result;
-    file.onchange=async()=>{
-        const f=file.files?.[0];if(!f)return;const id=++loadId;
+    const load=async(f:File)=>{
+        const id=++loadId;
         data=undefined;visible.clear();picks=[];selected=undefined;layerPanel.replaceChildren();warn.hidden=true;name.textContent=f.name;draw();
         try{
             if(!/\.(dxf|dwg)$/i.test(f.name))throw new Error("DWG / DXF only");
@@ -220,10 +286,11 @@ export function openMobileDxfViewer(){
             unit.options[1].disabled=unit.options[2].disabled=!sourceMm();unit.value=sourceMm()?"mm":"native";
             for(const l of [...visible].sort()){const label=document.createElement("label"),c=document.createElement("input");c.type="checkbox";c.checked=true;c.onchange=()=>{if(c.checked)visible.add(l);else visible.delete(l);picks=[];selected=undefined;result();draw();};label.append(c,document.createTextNode(l));layerPanel.append(label);}
             if(parsed.skipped.size){warn.hidden=false;warn.textContent=t.partial+" · "+t.unsupported+": "+[...parsed.skipped].map(([k,n])=>k+" "+n).join(", ");}
-            fit();if(!parsed.entities.some(e=>e.kind!=="text"))show(t.none);else result();
+            fit();if(!parsed.entities.some(e=>e.kind!=="text"))show(t.none);else {result();try{await rememberCadFile(f,"2D",parsed.skipped.size>0?"partial":"loaded");}catch(e){if(id===loadId)show(t.ready+" · "+String(e));}}
         }catch(e){if(id===loadId)show(t.error+": "+String(e));}
     };
-    shell.append(bar,file,warn,stage,info,tools);shadow.append(css,shell);document.body.append(host);observer.observe(stage);resize();
+    file.onchange=()=>{const f=file.files?.[0];if(f)void load(f);};
+    shell.append(bar,file,warn,stage,info,tools);shadow.append(css,shell);document.body.append(host);observer.observe(stage);resize();if(initialFile)void load(initialFile);
 }
 
 // The worker loads a locally packaged GPL-compatible LibreDWG WebAssembly build.

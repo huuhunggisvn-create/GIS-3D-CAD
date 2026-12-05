@@ -26,3 +26,20 @@ describe("mobile DXF viewer geometry", () => {
         expect(()=>parseMobileDxf("0\nSECTION\n2\nENTITIES")).toThrow();
     });
 });
+
+test("expands inserted geometry and cached dimension block; dimension geometry is not measurable",()=>{
+    const src=[0,"SECTION",2,"BLOCKS",
+    0,"BLOCK",2,"PIN",10,1,20,2,0,"CIRCLE",10,1,20,2,40,3,0,"ENDBLK",
+    0,"BLOCK",2,"*D1",10,0,20,0,0,"LINE",10,0,20,0,11,5,21,0,0,"ENDBLK",
+    0,"ENDSEC",0,"SECTION",2,"ENTITIES",
+    0,"INSERT",2,"PIN",10,10,20,20,41,2,42,2,50,90,
+    0,"DIMENSION",2,"*D1",10,100,20,100,
+    0,"MTEXT",10,3,20,4,40,1,1,"Note",
+    0,"ENDSEC",0,"EOF"].join("\n");
+    const parsed=parseMobileDxf(src);
+    expect(parsed.entities[0]).toMatchObject({kind:"arc",c:{x:10,y:20},r:6});
+    expect(parsed.entities[1]).toMatchObject({kind:"line",annotation:true,a:{x:0,y:0},b:{x:5,y:0}});
+    expect(parsed.entities[2]).toMatchObject({kind:"text",text:"Note"});
+    expect(parsed.skipped.has("INSERT")).toBe(false);
+    expect(parsed.skipped.has("DIMENSION")).toBe(false);
+});

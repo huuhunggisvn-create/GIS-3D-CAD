@@ -10,6 +10,10 @@ import {
     Localize,
     ObservableCollection,
     PubSub,
+    Transaction,
+    listCadFiles,
+    recentCadFile,
+    removeCadFile,
     type RecentDocumentDTO,
 } from "@chili3d/core";
 import { a, button, collection, div, img, label, span, svg } from "@chili3d/element";
@@ -111,6 +115,7 @@ export class Home extends HTMLElement {
                     className: `${style.button} ${style.viewerButton}`,
                     onclick: () => openMobileDxfViewer(),
                 }, svg({ icon: "icon-folder" }), span({ textContent: "2D Viewer · DWG / DXF" })),
+                button({className:`${style.button} ${style.viewerButton}`,onclick:()=>void this.showCadHistory()},svg({icon:"icon-folder"}),span({textContent:this.historyText().title})),
                 this.currentDocument(),
             ),
 
@@ -126,7 +131,7 @@ export class Home extends HTMLElement {
             div(
                 { className: style.logoText },
                 span({ className: style.wordmark, textContent: "GIS CAD" }),
-                span({ className: style.version, textContent: "V1.3 Preview" }),
+                span({ className: style.version, textContent: "V1.4 Preview" }),
             ),
         );
     }
@@ -145,6 +150,46 @@ export class Home extends HTMLElement {
                     span({ textContent: new Localize(item.display) }),
                 ),
         });
+    }
+
+    private historyText(){
+        const lang=String(I18n.currentLanguage()).toLowerCase();
+        return lang.startsWith("vi")?{title:"Lịch sử file đã mở",close:"Đóng",remove:"Xóa",empty:"Chưa có file",partial:"Thiếu chi tiết",limit:"Lưu offline tối đa 20 file / 100 MB",confirm:"Xóa bản sao khỏi lịch sử?"}:lang.startsWith("ko")?{title:"최근 열린 파일",close:"닫기",remove:"삭제",empty:"파일 없음",partial:"일부 도면",limit:"오프라인 최대 20개 / 100 MB",confirm:"기록에서 사본을 삭제할까요?"}:{title:"Recently opened files",close:"Close",remove:"Remove",empty:"No recent files",partial:"Partial",limit:"Offline: up to 20 files / 100 MB",confirm:"Remove the cached copy?"};
+    }
+
+    private async showCadHistory(){
+        const t=this.historyText();
+        const panel=document.createElement("div");
+        Object.assign(panel.style,{position:"fixed",inset:"0",zIndex:"2147483000",display:"flex",flexDirection:"column",background:"var(--panel-background-color)",padding:"12px",gap:"8px"});
+        const header=document.createElement("div");header.textContent=t.title;
+        const add=(parent:HTMLElement,label:string,action:()=>void)=>{const b=document.createElement("button");b.type="button";b.textContent=label;Object.assign(b.style,{minHeight:"44px",padding:"8px",borderRadius:"8px"});b.onclick=action;parent.append(b);return b;};
+        add(panel,t.close,()=>panel.remove());
+        const limit=document.createElement("div");limit.textContent=t.limit;
+        const list=document.createElement("div");Object.assign(list.style,{overflowY:"auto",flex:"1"});
+        panel.append(header,limit,list);document.body.append(panel);
+        const render=async()=>{
+            list.replaceChildren();
+            try{
+                const items=await listCadFiles();
+                if(!items.length)list.textContent=t.empty;
+                for(const item of items){
+                    const row=document.createElement("div");Object.assign(row.style,{display:"flex",gap:"6px",marginBottom:"8px"});
+                    const open=add(row,item.kind+" · "+item.name+"\n"+new Date(item.openedAt).toLocaleString()+(item.state==="partial"?" · "+t.partial:""),()=>{
+                        panel.remove();const file=recentCadFile(item);
+                        if(item.kind==="2D"){openMobileDxfViewer(file);return;}
+                        PubSub.default.pub("showPermanent",async()=>{
+                            const doc=await this.app.newDocument(file.name);
+                            await Transaction.executeAsync(doc,"import model",async()=>{await this.app.dataExchange.import(doc,[file]);});
+                            this.app.activeView?.cameraController.fitContent({duration:CAMERA_FLY_DURATION,scope:"all"});
+                        },"toast.excuting{0}",I18n.translate("command.file.import"));
+                    });
+                    Object.assign(open.style,{flex:"1",minWidth:"0",whiteSpace:"pre-line",overflowWrap:"anywhere",textAlign:"left"});
+                    add(row,t.remove,()=>{if(window.confirm(t.confirm))void removeCadFile(item.id).then(render).catch(e=>{list.textContent=String(e);});});
+                    list.append(row);
+                }
+            }catch(error){list.textContent=String(error);}
+        };
+        await render();
     }
 
     private currentDocument() {

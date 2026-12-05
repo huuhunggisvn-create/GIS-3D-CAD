@@ -10,6 +10,7 @@ import {
     type IShape,
     PubSub,
     Result,
+    rememberCadFile,
     ShapeNode,
     type VisualNode,
 } from "@chili3d/core";
@@ -44,6 +45,9 @@ export class DefaultDataExchange implements IDataExchange {
         }
 
         this.handleImportResult(document, fileName, importResult);
+        if(importResult?.isOk&&typeof window!=="undefined"){
+            try{await rememberCadFile(file,"3D");}catch(error){console.warn("CAD history:",error);}
+        }
     }
 
     private extensionIs(fileName: string, ...extensions: string[]): boolean {
