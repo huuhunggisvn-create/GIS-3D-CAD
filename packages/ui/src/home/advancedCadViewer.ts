@@ -1,5 +1,6 @@
 // Isolated 2D renderer; retain Chili3D and the basic viewer as fallback.
 import { Config, I18n, rememberCadFile } from "@chili3d/core";
+import { saveCadFile } from "../cadFileSave";
 import { openCadGlossary } from "../cadGlossary";
 import { openMobileDxfViewer } from "./mobileDxfViewer";
 export function openAdvancedCadViewer(initialFile?:File){
@@ -17,6 +18,7 @@ export function openAdvancedCadViewer(initialFile?:File){
         if(action==="ready"&&last)frame.contentWindow?.postMessage({channel:"gis-2d",action:"load",file:last},window.location.origin);
         if(action==="close")close();
         if(action==="glossary")openCadGlossary();
+        if(action==="save-file"&&file instanceof File&&/\.pdf$/i.test(file.name)&&file.size<=100*1024*1024)void saveCadFile(file).then(r=>{if(r.saved)alert((String(I18n.currentLanguage()).startsWith("vi")?"Đã lưu: ":"Saved: ")+r.name);}).catch(e=>{console.error(e);alert(String(I18n.currentLanguage()).startsWith("vi")?"Không lưu được PDF.":"Could not save PDF.");});
         if(action==="theme"&&(theme==="light"||theme==="dark"))Config.instance.themeMode=theme;
         if(action==="selected"&&file instanceof File)last=file;
         if(action==="opened"&&file instanceof File){last=file;void rememberCadFile(file,"2D","partial").catch(err=>console.warn("CAD history:",err));}

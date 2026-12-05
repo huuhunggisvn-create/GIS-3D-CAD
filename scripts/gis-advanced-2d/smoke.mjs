@@ -31,5 +31,11 @@ try{
  if(state!=="opened")throw Error(await page.locator("#status").innerText());
  if(!(await page.locator("#viewer canvas").count()))throw Error("Missing CAD canvas");
  await page.locator("#fit").click();
+ await page.locator("#pdf").click();
+ await page.locator("#pdf-generate").click();
+ await page.waitForFunction(()=>["generated","error"].includes(document.querySelector("#pdf-options")?.dataset.state),{},{timeout:120000});
+ if(await page.locator("#pdf-options").getAttribute("data-state")!=="generated")throw Error("Vector PDF export failed");
+ const pending=page.waitForEvent("download");await page.locator("#pdf-save").click();const download=await pending;const pdf=await readFile(await download.path());if(pdf.subarray(0,5).toString()!=="%PDF-")throw Error("Invalid downloaded PDF");
+ console.log("Vector PDF offline export passed",pdf.length);
  console.log("Advanced 2D offline DWG open and Fit passed");
 }finally{await browser?.close();server.close();}

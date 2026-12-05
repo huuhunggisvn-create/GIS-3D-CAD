@@ -56,6 +56,7 @@ jobs:
           node -e 'const fs=require("fs");const p="capacitor.config.json";const c=JSON.parse(fs.readFileSync(p,"utf8"));c.android={...c.android,adjustMarginsForEdgeToEdge:"force"};fs.writeFileSync(p,JSON.stringify(c,null,2));'
           npx cap add android
           npx cap sync android
+          cp "$GITHUB_WORKSPACE/scripts/gis-android/"*.java android/app/src/main/java/vn/gis/cad/
           python3 -m pip install --user Pillow
           python3 "$GITHUB_WORKSPACE/scripts/gis-android-icons.py" "$GITHUB_WORKSPACE/public/gis-cad-logo.png" android/app/src/main/res
       - uses: gradle/actions/setup-gradle@v4
@@ -72,13 +73,13 @@ jobs:
           unzip -p app/build/outputs/apk/debug/app-debug.apk assets/public/dwg-engine/libredwg-web.wasm | cmp - "$GITHUB_WORKSPACE/public/dwg-engine/libredwg-web.wasm"
           unzip -p app/build/outputs/apk/debug/app-debug.apk assets/public/gis-2d/index.html | cmp - "$GITHUB_WORKSPACE/public/gis-2d/index.html"
           unzip -p app/build/outputs/apk/debug/app-debug.apk assets/public/gis-2d/assets/libredwg-web.wasm | cmp - "$GITHUB_WORKSPACE/public/gis-2d/assets/libredwg-web.wasm"
-          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/GIS-CAD-V1.8-preview.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/GIS-CAD-V1.9-preview.apk"
       - name: Archive matching source revision
-        run: git archive --format=zip --output=GIS-CAD-V1.8-source.zip HEAD
+        run: git archive --format=zip --output=GIS-CAD-V1.9-source.zip HEAD
       - uses: actions/upload-artifact@v4
         with:
-          name: GIS-CAD-V1.8-preview-APK-and-SOURCE
+          name: GIS-CAD-V1.9-preview-APK-and-SOURCE
           path: |
-            GIS-CAD-V1.8-preview.apk
-            GIS-CAD-V1.8-source.zip
+            GIS-CAD-V1.9-preview.apk
+            GIS-CAD-V1.9-source.zip
           if-no-files-found: error

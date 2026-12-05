@@ -1,7 +1,8 @@
-import {AcApDocManager,AcApI18n,AcEdOpenMode,layoutBackgroundColorFromRgb} from "@mlightcad/cad-simple-viewer";
+import {AcApDocManager,AcApI18n,AcApSettingManager,AcEdOpenMode,layoutBackgroundColorFromRgb} from "@mlightcad/cad-simple-viewer";
 import {AcDbDatabaseConverterManager,AcDbFileType} from "@mlightcad/data-model";
 import {AcDbLibreDwgConverter} from "@mlightcad/libredwg-converter";
 import {viCAD} from "./vi-cad.js";
+import {openPdfExport} from "./pdf-export.js";
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
 const lang=(params.get("lang")||"en").toLowerCase();
@@ -10,13 +11,13 @@ const tr=(v,k,e)=>vi?v:ko?k:e;
 document.documentElement.lang=vi?"vi":ko?"ko":"en";
 // Dedicated viewer iframe: overlay the English registry locally, never touch drawing text or command IDs.
 if(vi){AcApI18n.mergeLocaleMessage("en",viCAD);AcApI18n.setCurrentLocale("en");}else if(ko)AcApI18n.setCurrentLocale("ko");
-const labels={glossary:tr("Thuật ngữ CAD","CAD 용어","CAD glossary"),back:tr("Quay lại","뒤로","Back"),open:tr("Mở DWG / DXF","DWG / DXF 열기","Open DWG / DXF"),fit:tr("Vừa khung nhìn","전체 보기","Fit"),theme:tr("Ngày / Đêm","밝게 / 어둡게","Day / Night"),pan:tr("Di chuyển","이동","Pan"),dist:tr("Khoảng cách","거리","Distance"),angle:tr("Góc","각도","Angle"),arc:tr("Đo cung tròn","호 측정","Arc"),clear:tr("Xóa kết quả đo","측정 지우기","Clear"),basic:tr("2D dự phòng","기본 뷰어","Basic viewer")};
+const labels={pdf:tr("Xuất PDF","PDF 내보내기","Export PDF"),glossary:tr("Thuật ngữ CAD","CAD 용어","CAD glossary"),back:tr("Quay lại","뒤로","Back"),open:tr("Mở DWG / DXF","DWG / DXF 열기","Open DWG / DXF"),fit:tr("Vừa khung nhìn","전체 보기","Fit"),theme:tr("Ngày / Đêm","밝게 / 어둡게","Day / Night"),pan:tr("Di chuyển","이동","Pan"),dist:tr("Khoảng cách","거리","Distance"),angle:tr("Góc","각도","Angle"),arc:tr("Đo cung tròn","호 측정","Arc"),clear:tr("Xóa kết quả đo","측정 지우기","Clear"),basic:tr("2D dự phòng","기본 뷰어","Basic viewer")};
 for(const [id,label] of Object.entries(labels))$(id).textContent=label;
-$("notice").textContent=tr("Bộ xem CAD mới · Font thay thế có thể khác bản gốc. Chưa dùng nghiệm thu khi chưa đối chiếu.","새 CAD 뷰어 · 대체 글꼴은 원본과 다를 수 있습니다. 검증 전 최종 검사 금지.","New CAD viewer · substituted fonts may differ. Verify against the original before inspection.");
+$("notice").textContent=tr("Đã bổ sung phông thay thế cho GOTHIC, malgunsl, romand. Phông không phải bản gốc; đối chiếu chữ và kích thước trước khi nghiệm thu.","새 CAD 뷰어 · 대체 글꼴은 원본과 다를 수 있습니다. 검증 전 최종 검사 금지.","New CAD viewer · substituted fonts may differ. Verify against the original before inspection.");
 const send=(action,extra={})=>parent.postMessage({channel:"gis-2d",action,...extra},location.origin);
 let dark=params.get("theme")==="dark"||(params.get("theme")!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);
 let manager,opening=false,opened=false;
-const busy=()=>document.querySelectorAll("[data-command]").forEach(b=>b.disabled=opening||!opened);
+const busy=()=>{document.querySelectorAll("[data-command]").forEach(b=>b.disabled=opening||!opened);$("pdf").disabled=opening||!opened;};
 const status=(s,state)=>{$("status").textContent=s;document.body.dataset.state=state;};
 const asset=name=>new URL("assets/"+name,location.href).href;
 async function initialize(){
@@ -25,6 +26,9 @@ async function initialize(){
     AcDbDatabaseConverterManager.instance.register(AcDbFileType.DWG,new AcDbLibreDwgConverter({convertByEntityType:false,useWorker:true,parserWorkerUrl:worker}));
     AcApDocManager.createInstance({container:$("viewer"),autoResize:true,baseUrl:new URL("./",location.href).href,useMainThreadDraw:true,disableExport:true,checkWorkersOnInit:true,webworkerFileUrls:{dwgParser:worker,mtextRender:asset("mtext-renderer-worker.js")}});
     manager=AcApDocManager.instance;
+    const replacement="Noto Sans CJK KR";
+    const substitutes=Object.fromEntries(["GOTHIC","gothic","gothic.shx","malgunsl","malgunsl.ttf","Malgun Gothic Light","romand","romand.shx","ROMAND"].map(n=>[n,replacement]));
+    AcApSettingManager.instance.fontMapping={...substitutes,...AcApSettingManager.instance.fontMapping};
     if(!await manager.areWorkersReady())throw Error(tr("Không khởi tạo được bộ đọc CAD ngoại tuyến","오프라인 CAD 모듈을 사용할 수 없습니다","Offline CAD workers unavailable"));
     return manager;
 }
@@ -44,6 +48,7 @@ async function load(file){
 }
 $("open").onclick=()=>{$("file").value="";$("file").click();};
 $("file").onchange=()=>void load($("file").files?.[0]);
+$("pdf").onclick=()=>{if(opened&&!opening)openPdfExport(manager, tr, status, send);};
 $("glossary").onclick=()=>send("glossary");
 $("back").onclick=()=>send("close");$("basic").onclick=()=>send("fallback");
 $("theme").onclick=()=>{dark=!dark;document.body.classList.toggle("light",!dark);send("theme",{theme:dark?"dark":"light"});if(opened)manager.sendStringToExecute("switchbg");};
