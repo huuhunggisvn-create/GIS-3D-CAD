@@ -19,7 +19,7 @@ import {
 import { a, button, collection, div, img, label, span, svg } from "@chili3d/element";
 import style from "./home.module.css";
 import { LanguageSelector } from "./languageSelector";
-import { openMobileDxfViewer } from "./mobileDxfViewer";
+import { openAdvancedCadViewer } from "./advancedCadViewer";
 import { Navigation3DSelector } from "./navigation3DSelector";
 import { OrbitModeSelector } from "./orbitModeSelector";
 import { ThemeSelector } from "./themeSelector";
@@ -113,7 +113,7 @@ export class Home extends HTMLElement {
                 this.applicationCommands(),
                 button({
                     className: `${style.button} ${style.viewerButton}`,
-                    onclick: () => openMobileDxfViewer(),
+                    onclick: () => openAdvancedCadViewer(),
                 }, svg({ icon: "icon-folder" }), span({ textContent: "2D Viewer · DWG / DXF" })),
                 button({className:`${style.button} ${style.viewerButton}`,onclick:()=>void this.showCadHistory()},svg({icon:"icon-folder"}),span({textContent:this.historyText().title})),
                 this.currentDocument(),
@@ -131,7 +131,7 @@ export class Home extends HTMLElement {
             div(
                 { className: style.logoText },
                 span({ className: style.wordmark, textContent: "GIS CAD" }),
-                span({ className: style.version, textContent: "V1.5 Preview" }),
+                span({ className: style.version, textContent: "V1.6 Preview" }),
             ),
         );
     }
@@ -176,7 +176,7 @@ export class Home extends HTMLElement {
                     const row=document.createElement("div");Object.assign(row.style,{display:"flex",gap:"6px",marginBottom:"8px"});
                     const open=add(row,item.kind+" · "+item.name+"\n"+new Date(item.openedAt).toLocaleString()+(item.state==="partial"?" · "+t.partial:""),()=>{
                         panel.remove();const file=recentCadFile(item);
-                        if(item.kind==="2D"){openMobileDxfViewer(file);return;}
+                        if(item.kind==="2D"){openAdvancedCadViewer(file);return;}
                         PubSub.default.pub("showPermanent",async()=>{
                             const doc=await this.app.newDocument(file.name);
                             await Transaction.executeAsync(doc,"import model",async()=>{await this.app.dataExchange.import(doc,[file]);});
