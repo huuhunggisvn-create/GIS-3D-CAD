@@ -1,5 +1,5 @@
 // GIS CAD: 3D to 2D draft using the existing OCCT kernel. No mutation of source.
-import { I18n, ShapeNode, GeometryNode, Plane, XYZ, BoundingBox, type IShape, type IDocument, type XYZLike } from "@chili3d/core";
+import { I18n, ShapeNode, GeometryNode, Plane, XYZ, BoundingBox, type IShape, type IDocument, type INode, type XYZLike } from "@chili3d/core";
 import { saveCadFile } from "./cadFileSave";
 import { openAdvancedCadViewer } from "./home/advancedCadViewer";
 type Segment=[number,number,number,number];
@@ -71,7 +71,7 @@ export function openDrawingDraft(doc:IDocument|undefined){
  if(!doc){alert(tr("Hãy mở mô hình 3D trước.","Open a 3D model first."));return;}
  const all=doc.modelManager.findNodes().filter(n=>n instanceof GeometryNode&&n.visible&&n.parentVisible&&!!doc.visual.context.getVisual(n));
  const selected=doc.selection.getSelectedNodes();
- const included=(n:typeof all[number])=>{if(!selected.length)return true;for(let p:typeof n|undefined=n;p;p=p.parent)if(selected.includes(p))return true;return false;};
+ const included=(n:typeof all[number])=>{if(!selected.length)return true;for(let p:INode|undefined=n;p;p=p.parent)if(selected.includes(p))return true;return false;};
  const source=all.filter(included).filter(n=>!(n instanceof ShapeNode&&n.isReferenceGeometry));
  const nodes=source.filter((n):n is ShapeNode=>n instanceof ShapeNode&&n.shape.isOk);
  if(!nodes.length){alert(tr("Không có khối CAD B-Rep được chọn. STL/lưới và các đối tượng không có B-Rep chưa hỗ trợ.","No supported B-Rep shape. Mesh-only objects are not supported."));return;}

@@ -8,6 +8,9 @@ on:
       - "scripts/gis-dwg-worker.mjs"
       - "scripts/prepare-gis-dwg.sh"
       - "scripts/test-gis-dwg-browser.mjs"
+      - "scripts/prepare-gis-advanced-2d.sh"
+      - "scripts/gis-advanced-2d/**"
+      - "scripts/gis-android/**"
 permissions:
   contents: read
 jobs:
