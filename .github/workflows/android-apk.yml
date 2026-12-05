@@ -11,6 +11,7 @@ on:
       - "scripts/prepare-gis-advanced-2d.sh"
       - "scripts/gis-advanced-2d/**"
       - "scripts/gis-android/**"
+      - "packages/ui/src/cadFileSave.ts"
 permissions:
   contents: read
 jobs:
