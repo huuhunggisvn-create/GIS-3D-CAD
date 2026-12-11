@@ -39,7 +39,7 @@ jobs:
           npm ci
           bash scripts/prepare-gis-dwg.sh
           bash scripts/prepare-gis-advanced-2d.sh
-          npx rstest run packages/ui/test/mobileDxfViewer.test.ts packages/three/test/cameraController.test.ts packages/ui/test/assemblyViewer.test.ts packages/ui/test/ribbon.test.ts packages/ui/test/gisVietnamese.test.ts packages/ui/test/cadGlossary.test.ts packages/ui/test/drawingDraft.test.ts packages/ui/test/cadFileSave.test.ts
+          npx rstest run packages/ui/test/mobileDxfViewer.test.ts packages/three/test/cameraController.test.ts packages/ui/test/assemblyViewer.test.ts packages/ui/test/ribbon.test.ts packages/ui/test/gisVietnamese.test.ts packages/ui/test/cadGlossary.test.ts packages/ui/test/drawingDraft.test.ts packages/ui/test/cadFileSave.test.ts packages/ui/test/androidCadOpen.test.ts
           npm run build
           # The upstream Rspack copy rules exclude nested index.html files.
           # Restore only the separately built GIS viewer, then refresh offline manifest.
@@ -61,6 +61,7 @@ jobs:
           node -e 'const fs=require("fs");const p="capacitor.config.json";const c=JSON.parse(fs.readFileSync(p,"utf8"));c.android={...c.android,adjustMarginsForEdgeToEdge:"force"};fs.writeFileSync(p,JSON.stringify(c,null,2));'
           npx cap add android
           npx cap sync android
+          python3 "$GITHUB_WORKSPACE/scripts/gis-android/add-cad-intents.py" android/app/src/main/AndroidManifest.xml
           cp "$GITHUB_WORKSPACE/scripts/gis-android/"*.java android/app/src/main/java/vn/gis/cad/
           mkdir -p android/app/src/androidTest/java/vn/gis/cad
           cp "$GITHUB_WORKSPACE/scripts/gis-android-tests/"*.java android/app/src/androidTest/java/vn/gis/cad/
@@ -82,13 +83,13 @@ jobs:
           unzip -p app/build/outputs/apk/debug/app-debug.apk assets/public/dwg-engine/libredwg-web.wasm | cmp - "$GITHUB_WORKSPACE/public/dwg-engine/libredwg-web.wasm"
           unzip -p app/build/outputs/apk/debug/app-debug.apk assets/public/gis-2d/index.html | cmp - "$GITHUB_WORKSPACE/public/gis-2d/index.html"
           unzip -p app/build/outputs/apk/debug/app-debug.apk assets/public/gis-2d/assets/libredwg-web.wasm | cmp - "$GITHUB_WORKSPACE/public/gis-2d/assets/libredwg-web.wasm"
-          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/GIS-CAD-V1.9.1-preview.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/GIS-CAD-V1.9.2-preview.apk"
       - name: Enable Android emulator acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Verify PDF and DXF saving on Android emulator
+      - name: Verify PDF/DXF saving and CAD open registration on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 30
@@ -97,11 +98,11 @@ jobs:
           disable-animations: true
           script: cd "$RUNNER_TEMP/gis-android/android" && bash gradlew :app:connectedDebugAndroidTest --no-daemon --max-workers=2
       - name: Archive matching source revision
-        run: git archive --format=zip --output=GIS-CAD-V1.9.1-source.zip HEAD
+        run: git archive --format=zip --output=GIS-CAD-V1.9.2-source.zip HEAD
       - uses: actions/upload-artifact@v4
         with:
-          name: GIS-CAD-V1.9.1-preview-APK-and-SOURCE
+          name: GIS-CAD-V1.9.2-preview-APK-and-SOURCE
           path: |
-            GIS-CAD-V1.9.1-preview.apk
-            GIS-CAD-V1.9.1-source.zip
+            GIS-CAD-V1.9.2-preview.apk
+            GIS-CAD-V1.9.2-source.zip
           if-no-files-found: error

@@ -133,7 +133,7 @@ export class Home extends HTMLElement {
             div(
                 { className: style.logoText },
                 span({ className: style.wordmark, textContent: "GIS CAD" }),
-                span({ className: style.version, textContent: "V1.9.1" }),
+                span({ className: style.version, textContent: "V1.9.2" }),
             ),
         );
     }

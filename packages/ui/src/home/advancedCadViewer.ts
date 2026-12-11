@@ -3,7 +3,10 @@ import { Config, I18n, rememberCadFile } from "@chili3d/core";
 import { saveCadFile } from "../cadFileSave";
 import { openCadGlossary } from "../cadGlossary";
 import { openMobileDxfViewer } from "./mobileDxfViewer";
+let activeClose:(()=>void)|undefined;
+export function closeAdvancedCadViewer(){activeClose?.();}
 export function openAdvancedCadViewer(initialFile?:File){
+    closeAdvancedCadViewer();
     const frame=document.createElement("iframe");
     const url=new URL("gis-2d/index.html",document.baseURI);
     url.searchParams.set("lang",String(I18n.currentLanguage()));
@@ -11,7 +14,8 @@ export function openAdvancedCadViewer(initialFile?:File){
     frame.src=url.href;frame.title="GIS CAD 2D";
     Object.assign(frame.style,{position:"fixed",inset:"0",width:"100%",height:"100%",border:"0",zIndex:"2147483000",background:"var(--background-color)"});
     let last=initialFile;
-    const close=()=>{window.removeEventListener("message",receive);frame.remove();};
+    const close=()=>{window.removeEventListener("message",receive);frame.remove();if(activeClose===close)activeClose=undefined;};
+    activeClose=close;
     function receive(e:MessageEvent){
         if(e.source!==frame.contentWindow||e.origin!==window.location.origin||!e.data||e.data.channel!=="gis-2d")return;
         const {action,file,theme,chooseLocation}=e.data;

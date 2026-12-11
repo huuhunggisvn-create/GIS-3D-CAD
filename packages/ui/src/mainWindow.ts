@@ -14,6 +14,7 @@ import {
     type RibbonTabProfile,
     VisualConfig,
 } from "@chili3d/core";
+import { installAndroidCadOpen } from "./androidCadOpen";
 import { showDialog } from "./dialog";
 import { Editor } from "./editor";
 import { showFloatPanel } from "./floatPanel";
@@ -71,6 +72,7 @@ export class MainWindow extends HTMLElement implements IWindow {
         await this._initHome(app);
         this._initEditor(app);
         this._initEventHandlers(app);
+        installAndroidCadOpen(app);
     }
 
     protected async loadCss() {
