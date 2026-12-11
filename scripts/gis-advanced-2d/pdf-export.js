@@ -2,6 +2,16 @@ import {AcApSettingManager} from "@mlightcad/cad-simple-viewer";
 import {acexPdfBuildRendererOptions} from "@mlightcad/cad-pdf-core";
 import {exportDatabaseToPdf} from "@mlightcad/pdf-renderer";
 let current;
+export async function renderCadPdf(manager,{paper="A4",orientation="landscape",color="monochrome",allLayouts=false}={}){
+ const dims={A4:[210,297],A3:[297,420],A2:[420,594],A1:[594,841],A0:[841,1189]}[paper];
+ if(!dims)throw Error("Unsupported paper");
+ const [w,h]=orientation==="landscape"?[dims[1],dims[0]]:dims;
+ const doc=manager.context.doc,db=doc.database;
+ const options=acexPdfBuildRendererOptions(db,{title:doc.fileName||doc.docTitle,modelSpaceFit:"extents",exportLayouts:allLayouts,exportEmptyLayouts:false,colorMode:color,textMode:"vector",fontMapping:AcApSettingManager.instance.fontMapping});
+ const bytes=await exportDatabaseToPdf(db,{...options,paper:{widthMm:w,heightMm:h},marginMm:8});
+ if(bytes.length<100||String.fromCharCode(...bytes.slice(0,5))!=="%PDF-")throw Error("Invalid PDF");
+ return bytes;
+}
 export function openPdfExport(manager,tr,status,send){
  if(current?.open)return;
  const dialog=document.createElement("dialog");current=dialog;dialog.id="pdf-options";
@@ -21,12 +31,8 @@ export function openPdfExport(manager,tr,status,send){
  generate.disabled=true;close.disabled=true;save.disabled=true;saveAs.disabled=true;preview.disabled=true;file=undefined;
  note.textContent=tr("Đang tạo PDF…","PDF 생성 중…","Generating PDF…");
  try{
- const dims={A4:[210,297],A3:[297,420],A2:[420,594],A1:[594,841],A0:[841,1189]}[paper.value];
- const [w,h]=direction.value==="landscape"?[dims[1],dims[0]]:dims;
- const doc=manager.context.doc,db=doc.database;
- const options=acexPdfBuildRendererOptions(db,{title:doc.fileName||doc.docTitle,modelSpaceFit:"extents",exportLayouts:layout.value==="all",exportEmptyLayouts:false,colorMode:color.value,textMode:"vector",fontMapping:AcApSettingManager.instance.fontMapping});
- const bytes=await exportDatabaseToPdf(db,{...options,paper:{widthMm:w,heightMm:h},marginMm:8});
- if(bytes.length<100||String.fromCharCode(...bytes.slice(0,5))!=="%PDF-")throw Error("Invalid PDF");
+ const bytes=await renderCadPdf(manager,{paper:paper.value,orientation:direction.value,color:color.value,allLayouts:layout.value==="all"});
+ const doc=manager.context.doc;
  file=new File([bytes],(doc.fileName||doc.docTitle||"drawing").replace(/\.[^.]+$/,"").replace(/[\\/:*?"<>|]/g,"_")+".pdf",{type:"application/pdf"});
  note.textContent=tr("Đã tạo PDF. Chọn Lưu PDF hoặc xem trước (nếu thiết bị hỗ trợ).","PDF 생성 완료. 저장 또는 미리 보기.","PDF generated. Save or preview if supported.");
  dialog.dataset.state="generated";save.disabled=false;saveAs.disabled=false;preview.disabled=false;

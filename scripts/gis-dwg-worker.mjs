@@ -9,7 +9,7 @@ function decodeCadBytes(bytes){
 }
 self.onmessage = async ({data}) => {
     try {
-        const {drawing, wasm} = data;
+        const {drawing, wasm, raw} = data;
         if (!(drawing instanceof ArrayBuffer) || !drawing.byteLength) throw new Error("Empty DWG file");
         if (!(wasm instanceof ArrayBuffer) || !WebAssembly.validate(wasm)) throw new Error("Invalid packaged LibreDWG WASM");
         // Supply actual bytes. No worker-side implicit fetch, URL guessing or streaming MIME dependence.
@@ -17,7 +17,8 @@ self.onmessage = async ({data}) => {
         const engine = LibreDwg.createByWasmInstance(module);
         const result = engine.dwg_write_dxf(drawing);
         if (!result || !result.length) throw new Error("LibreDWG could not convert this DWG");
-        self.postMessage({text:decodeCadBytes(result)});
+        if(raw===true){const bytes=new Uint8Array(result);self.postMessage({bytes:bytes.buffer},[bytes.buffer]);}
+        else self.postMessage({text:decodeCadBytes(result)});
     } catch(error) {
         self.postMessage({error:String(error)});
     }

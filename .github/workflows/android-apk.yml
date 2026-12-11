@@ -49,6 +49,7 @@ jobs:
           cmp public/dwg-engine/libredwg-web.wasm dist/dwg-engine/libredwg-web.wasm
           test -s dist/gis-2d/index.html
           grep -q 'id="glossary"' dist/gis-2d/index.html
+          grep -q 'id="manufacturing"' dist/gis-2d/index.html
           cmp public/gis-2d/assets/libredwg-web.wasm dist/gis-2d/assets/libredwg-web.wasm
       - name: Prepare Android wrapper
         run: |
@@ -83,7 +84,7 @@ jobs:
           unzip -p app/build/outputs/apk/debug/app-debug.apk assets/public/dwg-engine/libredwg-web.wasm | cmp - "$GITHUB_WORKSPACE/public/dwg-engine/libredwg-web.wasm"
           unzip -p app/build/outputs/apk/debug/app-debug.apk assets/public/gis-2d/index.html | cmp - "$GITHUB_WORKSPACE/public/gis-2d/index.html"
           unzip -p app/build/outputs/apk/debug/app-debug.apk assets/public/gis-2d/assets/libredwg-web.wasm | cmp - "$GITHUB_WORKSPACE/public/gis-2d/assets/libredwg-web.wasm"
-          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/GIS-CAD-V1.9.3-preview.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/GIS-CAD-V1.9.4-preview.apk"
       - name: Enable Android emulator acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -98,11 +99,11 @@ jobs:
           disable-animations: true
           script: cd "$RUNNER_TEMP/gis-android/android" && bash gradlew :app:connectedDebugAndroidTest --no-daemon --max-workers=2
       - name: Archive matching source revision
-        run: git archive --format=zip --output=GIS-CAD-V1.9.3-source.zip HEAD
+        run: git archive --format=zip --output=GIS-CAD-V1.9.4-source.zip HEAD
       - uses: actions/upload-artifact@v4
         with:
-          name: GIS-CAD-V1.9.3-preview-APK-and-SOURCE
+          name: GIS-CAD-V1.9.4-preview-APK-and-SOURCE
           path: |
-            GIS-CAD-V1.9.3-preview.apk
-            GIS-CAD-V1.9.3-source.zip
+            GIS-CAD-V1.9.4-preview.apk
+            GIS-CAD-V1.9.4-source.zip
           if-no-files-found: error
