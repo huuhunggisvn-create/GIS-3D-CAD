@@ -41,13 +41,13 @@ export async function buildManufacturingPdf(original,source,values,checked,tr){
  const response=await fetch(fontUrl);if(!response.ok)throw Error("Missing offline font");
  // Use static TrueType outlines, not CFF/OTF: pdf-lib CFF embedding produced invalid fonts in Android readers.
  const fontBytes=await response.arrayBuffer();if(new DataView(fontBytes).getUint32(0)!==0x00010000)throw Error("Expected static TrueType font");
- doc.registerFontkit(fontkit);const font=await doc.embedFont(fontBytes,{subset:false});
+ doc.registerFontkit(fontkit);const font=await doc.embedFont(fontBytes,{subset:true});
  const W=595.28,H=841.89,M=36;let page,y;
  const dark=rgb(.12,.18,.23),red=rgb(.65,.12,.12);
  function pageStart(){page=doc.addPage([W,H]);y=H-42;page.drawText("GIS CAD",{x:M,y,font,size:17,color:dark});y-=25;
   page.drawText(tr("PHIẾU YÊU CẦU GIA CÔNG – BẢN NHÁP","가공 요구사항 – 초안","MANUFACTURING REQUIREMENTS – DRAFT"),{x:M,y,font,size:12,color:red});y-=24;}
  function line(text,size=10,color=dark){
-  const paragraphs=String(text).replace(/[\u0000-\u0008\u000b-\u001f]/g," ").split("\n");
+  const paragraphs=String(text).normalize("NFC").replace(/[\u0000-\u0008\u000b-\u001f]/g," ").split("\n");
   for(const p of paragraphs){let row="";for(const ch of p){if(row&&font.widthOfTextAtSize(row+ch,size)>W-2*M){if(y<46)pageStart();page.drawText(row,{x:M,y,font,size,color});y-=size+5;row="";}row+=ch;}if(y<46)pageStart();page.drawText(row||" ",{x:M,y,font,size,color});y-=size+5;}
  }
  pageStart();

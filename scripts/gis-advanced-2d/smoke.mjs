@@ -62,15 +62,15 @@ try{
  console.log("Manufacturing PDF pages:",packetDoc.getPageCount());
  const packetPath=await packetDownload.path();
  const fonts=execFileSync("pdffonts",[packetPath],{encoding:"utf8",stdio:["ignore","pipe","pipe"]});
- if(!/CID TrueType/.test(fonts)||!/yes\s+no\s+yes/.test(fonts))throw Error("Expected embedded TrueType Unicode font: "+fonts);
+ if(!/CID TrueType/.test(fonts)||!/yes\s+yes\s+yes/.test(fonts))throw Error("Expected embedded TrueType Unicode font: "+fonts);
  const decoded=execFileSync("pdftotext",[packetPath,"-"],{encoding:"utf8",stdio:["ignore","pipe","pipe"]});
- for(const value of ["PHIẾU YÊU CẦU GIA CÔNG","SUS304","Tiếng Việt","한국어 가공 도면","Ø","±"])if(!decoded.includes(value))throw Error("Missing Unicode text: "+value);
+ for(const value of ["PHIẾU YÊU CẦU GIA CÔNG","SUS304","Tiếng Việt","한국어 가공 도면","Ø","±"])if(!decoded.includes(value))throw Error("Missing Unicode text: "+value+"\nExtracted text:\n"+decoded);
  execFileSync("pdftoppm",["-f",String(packetDoc.getPageCount()),"-l",String(packetDoc.getPageCount()),"-r","100","-png",packetPath,packetPath+"-render"],{stdio:["ignore","pipe","pipe"]});
  // Poppler may return exit 0 with font errors: inspect stderr explicitly.
  const {spawnSync}=await import("node:child_process");
  const render=spawnSync("pdftoppm",["-f",String(packetDoc.getPageCount()),"-l",String(packetDoc.getPageCount()),"-r","72","-png",packetPath],{maxBuffer:20*1024*1024});
  if(render.status!==0||/font.*(?:invalid|error)|couldn.t create a font|syntax error|unknown file format/i.test(String(render.stderr)))throw Error("PDF font rendering failed: "+render.stderr);
- console.log("Vietnamese/Korean embedded TrueType font render and extraction passed");
+ console.log("Vietnamese/Korean embedded TrueType subset font render and extraction passed");
  await page.locator("#mfg-dxf").click();
  await page.waitForFunction(()=>["generated","error"].includes(document.querySelector("#manufacturing-dialog")?.dataset.state),{},{timeout:120000});
  if(await page.locator("#manufacturing-dialog").getAttribute("data-state")!=="generated")throw Error("Reference DXF failed");

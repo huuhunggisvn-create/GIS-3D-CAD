@@ -85,6 +85,7 @@ jobs:
           done
           unzip -p app/build/outputs/apk/debug/app-debug.apk assets/public/dwg-engine/libredwg-web.wasm | cmp - "$GITHUB_WORKSPACE/public/dwg-engine/libredwg-web.wasm"
           unzip -p app/build/outputs/apk/debug/app-debug.apk assets/public/gis-2d/index.html | cmp - "$GITHUB_WORKSPACE/public/gis-2d/index.html"
+          unzip -p app/build/outputs/apk/debug/app-debug.apk assets/public/gis-2d/fonts/NotoSansKR-PDF-Regular.ttf | cmp - "$GITHUB_WORKSPACE/public/gis-2d/fonts/NotoSansKR-PDF-Regular.ttf"
           unzip -p app/build/outputs/apk/debug/app-debug.apk assets/public/gis-2d/assets/libredwg-web.wasm | cmp - "$GITHUB_WORKSPACE/public/gis-2d/assets/libredwg-web.wasm"
           cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/GIS-CAD-V1.9.5-preview.apk"
       - name: Enable Android emulator acceleration
