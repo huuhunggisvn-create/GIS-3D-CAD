@@ -3,6 +3,7 @@ import {createServer} from "node:http";
 import {readFile} from "node:fs/promises";
 import {resolve,extname,sep} from "node:path";
 import {existsSync} from "node:fs";
+import {execFileSync} from "node:child_process";
 const [root,fixture,validFixture]=process.argv.slice(2);
 const base=resolve(root);
 const server=createServer(async(req,res)=>{
@@ -25,7 +26,7 @@ try{
  page.on("console",msg=>{if(msg.type()==="error")console.log("Viewer:",msg.text());});
  const origin="http://127.0.0.1:"+server.address().port;
  await page.route("**/*",route=>route.request().url().startsWith(origin+"/")?route.continue():route.abort());
- await page.goto(origin);
+ await page.goto(origin+"/?lang=vi");
  await page.waitForFunction(()=>document.body.dataset.state==="ready");
  await page.locator("#file").setInputFiles(fixture);
  await page.waitForFunction(()=>["opened","error"].includes(document.body.dataset.state),{},{timeout:120000});
@@ -51,6 +52,7 @@ try{
  await page.locator("#pdf-close").click();
  await page.locator("#manufacturing").click();
  await page.locator("#mfg-material").fill("SUS304");
+ await page.locator("#mfg-notes").fill("Tiếng Việt: đường kính Ø, dung sai ±. 한국어 가공 도면");
  await page.locator("#mfg-rev").fill("0.1");
  await page.locator("#mfg-generate").click();
  await page.waitForFunction(()=>["generated","error"].includes(document.querySelector("#manufacturing-dialog")?.dataset.state),{},{timeout:120000});
@@ -58,6 +60,17 @@ try{
  const packet=page.waitForEvent("download");await page.locator("#mfg-save").click();const packetDownload=await packet;const packetBytes=await readFile(await packetDownload.path());
  const {PDFDocument}=await import("pdf-lib");const packetDoc=await PDFDocument.load(packetBytes);const originalDoc=await PDFDocument.load(pdf);if(packetDoc.getPageCount()<=originalDoc.getPageCount())throw Error("Missing manufacturing sheet");
  console.log("Manufacturing PDF pages:",packetDoc.getPageCount());
+ const packetPath=await packetDownload.path();
+ const fonts=execFileSync("pdffonts",[packetPath],{encoding:"utf8",stdio:["ignore","pipe","pipe"]});
+ if(!/CID TrueType/.test(fonts)||!/yes\s+no\s+yes/.test(fonts))throw Error("Expected embedded TrueType Unicode font: "+fonts);
+ const decoded=execFileSync("pdftotext",[packetPath,"-"],{encoding:"utf8",stdio:["ignore","pipe","pipe"]});
+ for(const value of ["PHIẾU YÊU CẦU GIA CÔNG","SUS304","Tiếng Việt","한국어 가공 도면","Ø","±"])if(!decoded.includes(value))throw Error("Missing Unicode text: "+value);
+ execFileSync("pdftoppm",["-f",String(packetDoc.getPageCount()),"-l",String(packetDoc.getPageCount()),"-r","100","-png",packetPath,packetPath+"-render"],{stdio:["ignore","pipe","pipe"]});
+ // Poppler may return exit 0 with font errors: inspect stderr explicitly.
+ const {spawnSync}=await import("node:child_process");
+ const render=spawnSync("pdftoppm",["-f",String(packetDoc.getPageCount()),"-l",String(packetDoc.getPageCount()),"-r","72","-png",packetPath],{maxBuffer:20*1024*1024});
+ if(render.status!==0||/font.*(?:invalid|error)|couldn.t create a font|syntax error|unknown file format/i.test(String(render.stderr)))throw Error("PDF font rendering failed: "+render.stderr);
+ console.log("Vietnamese/Korean embedded TrueType font render and extraction passed");
  await page.locator("#mfg-dxf").click();
  await page.waitForFunction(()=>["generated","error"].includes(document.querySelector("#manufacturing-dialog")?.dataset.state),{},{timeout:120000});
  if(await page.locator("#manufacturing-dialog").getAttribute("data-state")!=="generated")throw Error("Reference DXF failed");

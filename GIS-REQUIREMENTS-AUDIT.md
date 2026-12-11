@@ -1,4 +1,4 @@
-# GIS CAD requirements audit — V1.9.4
+# GIS CAD requirements audit — V1.9.5
 Scope: original Chili3D preserved; mobile read/measure workflow, no new 2D drawing editor.
 | Requirement | Source-level status / limitation |
 |---|---|
@@ -18,3 +18,5 @@ Scope: original Chili3D preserved; mobile read/measure workflow, no new 2D drawi
 | Windows/Cloudflare | Browser code retained; separate EXE and production deployment not verified here. |
 | Open source compliance | Original license retained. Complete dependency/source audit remains open. |
 Build gates: original tests, offline DWG and PDF smoke, manufacturing PDF page count and DXF bytes, Android instrumentation. Physical device and drawing fidelity are separate acceptance gates.
+
+V1.9.5: PDF requirements sheet uses a separate static TrueType font rather than CFF OTF; added Poppler Unicode extraction and rendering gate. CAD vector font remains unchanged. PU-A25 original DWG unavailable for comparison.

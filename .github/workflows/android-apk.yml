@@ -36,6 +36,7 @@ jobs:
           ls "$ANDROID_HOME/build-tools"
       - name: Build original CAD
         run: |
+          sudo apt-get update && sudo apt-get install -y poppler-utils python3-venv
           npm ci
           bash scripts/prepare-gis-dwg.sh
           bash scripts/prepare-gis-advanced-2d.sh
@@ -48,6 +49,7 @@ jobs:
           test -f dist/index.html
           cmp public/dwg-engine/libredwg-web.wasm dist/dwg-engine/libredwg-web.wasm
           test -s dist/gis-2d/index.html
+          test -s dist/gis-2d/fonts/NotoSansKR-PDF-Regular.ttf
           grep -q 'id="glossary"' dist/gis-2d/index.html
           grep -q 'id="manufacturing"' dist/gis-2d/index.html
           cmp public/gis-2d/assets/libredwg-web.wasm dist/gis-2d/assets/libredwg-web.wasm
@@ -84,7 +86,7 @@ jobs:
           unzip -p app/build/outputs/apk/debug/app-debug.apk assets/public/dwg-engine/libredwg-web.wasm | cmp - "$GITHUB_WORKSPACE/public/dwg-engine/libredwg-web.wasm"
           unzip -p app/build/outputs/apk/debug/app-debug.apk assets/public/gis-2d/index.html | cmp - "$GITHUB_WORKSPACE/public/gis-2d/index.html"
           unzip -p app/build/outputs/apk/debug/app-debug.apk assets/public/gis-2d/assets/libredwg-web.wasm | cmp - "$GITHUB_WORKSPACE/public/gis-2d/assets/libredwg-web.wasm"
-          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/GIS-CAD-V1.9.4-preview.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/GIS-CAD-V1.9.5-preview.apk"
       - name: Enable Android emulator acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -99,11 +101,11 @@ jobs:
           disable-animations: true
           script: cd "$RUNNER_TEMP/gis-android/android" && bash gradlew :app:connectedDebugAndroidTest --no-daemon --max-workers=2
       - name: Archive matching source revision
-        run: git archive --format=zip --output=GIS-CAD-V1.9.4-source.zip HEAD
+        run: git archive --format=zip --output=GIS-CAD-V1.9.5-source.zip HEAD
       - uses: actions/upload-artifact@v4
         with:
-          name: GIS-CAD-V1.9.4-preview-APK-and-SOURCE
+          name: GIS-CAD-V1.9.5-preview-APK-and-SOURCE
           path: |
-            GIS-CAD-V1.9.4-preview.apk
-            GIS-CAD-V1.9.4-source.zip
+            GIS-CAD-V1.9.5-preview.apk
+            GIS-CAD-V1.9.5-source.zip
           if-no-files-found: error

@@ -37,9 +37,11 @@ export async function drawingDxfCopy(source){
 }
 export async function buildManufacturingPdf(original,source,values,checked,tr){
  const doc=await PDFDocument.load(original);if(!doc.getPageCount())throw Error("Empty drawing PDF");
- const fontUrl=new URL("fonts/NotoSansCJKkr-Regular.otf",location.href);
+ const fontUrl=new URL("fonts/NotoSansKR-PDF-Regular.ttf",location.href);
  const response=await fetch(fontUrl);if(!response.ok)throw Error("Missing offline font");
- doc.registerFontkit(fontkit);const font=await doc.embedFont(await response.arrayBuffer(),{subset:true});
+ // Use static TrueType outlines, not CFF/OTF: pdf-lib CFF embedding produced invalid fonts in Android readers.
+ const fontBytes=await response.arrayBuffer();if(new DataView(fontBytes).getUint32(0)!==0x00010000)throw Error("Expected static TrueType font");
+ doc.registerFontkit(fontkit);const font=await doc.embedFont(fontBytes,{subset:false});
  const W=595.28,H=841.89,M=36;let page,y;
  const dark=rgb(.12,.18,.23),red=rgb(.65,.12,.12);
  function pageStart(){page=doc.addPage([W,H]);y=H-42;page.drawText("GIS CAD",{x:M,y,font,size:17,color:dark});y-=25;

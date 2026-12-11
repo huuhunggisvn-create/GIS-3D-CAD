@@ -152,7 +152,7 @@ describe("RibbonUI", () => {
         expect(ui.querySelector(".r-title-bar")).not.toBeNull();
 
         const appName = mustQuery(ui, "#appName");
-        expect(appName.textContent).toContain("GIS CAD V1.9.4");
+        expect(appName.textContent).toContain("GIS CAD V1.9.5");
     });
 
     test("should render github link", () => {
