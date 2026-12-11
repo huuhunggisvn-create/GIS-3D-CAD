@@ -40,6 +40,7 @@ public class GisCadOpen extends Plugin {
   if(Intent.ACTION_SEND.equals(intent.getAction())){
    Object value=intent.getParcelableExtra(Intent.EXTRA_STREAM);
    if(value instanceof Uri)return (Uri)value;
+   if(intent.getClipData()!=null&&intent.getClipData().getItemCount()==1)return intent.getClipData().getItemAt(0).getUri();
   }
   return null;
  }

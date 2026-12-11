@@ -1,4 +1,4 @@
-"""Register CAD-only Android intent filters. Keep the existing launcher untouched."""
+"""Register CAD MIME types and unknown binary compatibility. Keep launcher untouched."""
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -13,13 +13,21 @@ def make(action):
     f=ET.SubElement(activity,"intent-filter")
     ET.SubElement(f,"action",{a("name"):"android.intent.action."+action})
     ET.SubElement(f,"category",{a("name"):"android.intent.category.DEFAULT"})
+    ET.SubElement(f,"category",{a("name"):"android.intent.category.OPENABLE"})
     return f
 for action in ("VIEW","SEND"):
     f=make(action)
     if action=="VIEW": ET.SubElement(f,"data",{a("scheme"):"content"})
     for mime in types: ET.SubElement(f,"data",{a("mimeType"):mime})
-# Generic MIME allowed ONLY when a recognizable CAD extension is in the URI path.
-# Opaque generic URIs cannot be safely registered by extension.
+# Android providers often use opaque content URI paths and generic binary MIME.
+# Register only unknown/binary MIME, never all MIME without a CAD suffix.
+# Runtime must check DISPLAY_NAME before reading or importing any data.
+unknown_types=["application/octet-stream","binary/octet-stream","application/x-binary","application/x-unknown","application/unknown","application/x-unknown-content-type"]
+for action in ("VIEW","SEND"):
+    f=make(action)
+    if action=="VIEW": ET.SubElement(f,"data",{a("scheme"):"content"})
+    for mime in unknown_types: ET.SubElement(f,"data",{a("mimeType"):mime})
+# Retain extension-specific fallback for providers that expose the filename in the URI.
 for ext in ("dwg","dxf","step","stp","iges","igs","stl"):
     for variant in (ext,ext.upper()):
         f=make("VIEW")

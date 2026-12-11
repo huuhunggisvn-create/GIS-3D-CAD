@@ -44,7 +44,7 @@ export function installAndroidCadOpen(app:IApplication){
   }catch(e){
    console.warn("GIS CAD external open",e);
    try{await plugin.cancel();}catch{}
-   alert(String(I18n.currentLanguage()).startsWith("vi")?"Không mở được file CAD. Kiểm tra định dạng, quyền đọc và dung lượng (tối đa 100 MB).":"Cannot open CAD file. Check format, read permission and size (100 MB limit).");
+   alert(String(I18n.currentLanguage()).startsWith("vi")?"GIS CAD chỉ mở DWG, DXF, STEP, STP, IGES, IGS, STL. Nếu đã đúng định dạng, kiểm tra quyền đọc và dung lượng (tối đa 100 MB).":"GIS CAD opens DWG, DXF, STEP, STP, IGES, IGS and STL only. For supported files, check read permission and size (100 MB limit).");
   }finally{busy=false;}
  };
  window.setInterval(()=>void tick(),1000);
